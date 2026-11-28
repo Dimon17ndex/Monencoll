@@ -128,6 +128,237 @@
       transition: opacity 0.4s ease;
     }
 
+    .guest-screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 20px 110px;
+      text-align: center;
+      pointer-events: none;
+    }
+    .guest-message {
+      position: relative;
+      width: 100%;
+      max-width: 330px;
+      min-height: 42px;
+      color: #222;
+      font-family: 'Unbounded', Arial, sans-serif;
+      font-size: 17px;
+      font-weight: 500;
+      line-height: 1.65;
+      display: block;
+      text-align: center;
+    }
+    .guest-message .guest-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: block;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.35;
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.65s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), font-size 0.4s ease;
+}
+.guest-message .guest-line.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+/* Слово-контейнер: перенос только между словами */
+.guest-message .guest-line .word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* Буквы для эффекта появления */
+.guest-message .guest-line .char {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(6px) scale(0.9);
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+.guest-message .guest-line.visible .char {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+.guest-message .guest-ouch {
+  transform-origin: center center;
+}
+/* Индикатор «печатает…» — фиксирован под активной строкой */
+.typing-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 44px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+  z-index: 2;
+}
+.typing-dots.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.typing-dots.final {
+  top: 72px;
+}
+.typing-dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #222;
+  opacity: 0.35;
+  animation: dot-bounce 1s infinite ease-in-out;
+}
+.typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes dot-bounce {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
+  40% { transform: translateY(-4px); opacity: 1; }
+}
+/* Базовые «целевые» размеры при появлении */
+#guestUnknown,
+#guestInvite {
+  font-size: 18px;
+  white-space: normal;
+}
+
+/* Stage 1: «Ой!» уходит вверх, «Привет,» в центре */
+.guest-message.stage-1 .guest-ouch {
+  font-size: 23px;
+  opacity: 0.55;
+  transform: translateY(-40px);
+}
+.guest-message.stage-1 #guestHello {
+  font-size: 30px;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Stage 2: «Привет,» вверх, «мы тебя не узнали...» в центре */
+.guest-message.stage-2 .guest-ouch {
+  font-size: 17px;
+  opacity: 0.3;
+  transform: translateY(-80px);
+}
+.guest-message.stage-2 #guestHello {
+  font-size: 23px;
+  opacity: 0.55;
+  transform: translateY(-40px);
+}
+.guest-message.stage-2 #guestUnknown {
+  font-size: 22px;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Stage 3: «мы тебя не узнали...» вверх, «Войди...» в центре */
+.guest-message.stage-3 .guest-ouch {
+  font-size: 9px;
+  opacity: 0;
+  transform: translateY(-120px);
+}
+.guest-message.stage-3 #guestHello {
+  font-size: 17px;
+  opacity: 0.3;
+  transform: translateY(-80px);
+}
+.guest-message.stage-3 #guestUnknown {
+  font-size: 15px;
+  opacity: 0.55;
+  transform: translateY(-40px);
+}
+.guest-message.stage-3 #guestInvite {
+  font-size: 18px;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Stage 4: всё скрыто, показывается форма авторизации */
+.guest-message.stage-4 .guest-ouch {
+  font-size: 9px;
+  opacity: 0;
+  transform: translateY(-37px);
+}
+.guest-message.stage-4 #guestHello {
+  font-size: 12px;
+  opacity: 0;
+  transform: translateY(-29px);
+}
+.guest-message.stage-4 #guestUnknown {
+  font-size: 15px;
+  opacity: 0;
+  transform: translateY(-19px);
+}
+.guest-message.stage-4 #guestInvite {
+  font-size: 18px;
+  opacity: 0;
+  transform: translateY(0);
+}
+/* Stage 5: «Войди...» уезжает вверх (размер/прозрачность не меняем), старые строки скрываются */
+.guest-message.stage-5 .guest-ouch,
+.guest-message.stage-5 #guestHello,
+.guest-message.stage-5 #guestUnknown {
+  opacity: 0;
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.guest-message.stage-5 #guestInvite {
+  transform: translateY(-40px);
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.guest-auth-mount {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.65s ease, transform 0.65s ease;
+}
+.guest-auth-mount.visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+.guest-auth-mount .auth-panel {
+  padding-top: 24px;
+}
+
+/* Каскадное появление элементов формы */
+.guest-auth-mount .auth-panel h2,
+.guest-auth-mount .auth-panel p,
+.guest-auth-mount .auth-panel input,
+.guest-auth-mount .auth-panel .auth-message,
+.guest-auth-mount .auth-panel .auth-submit,
+.guest-auth-mount .auth-panel .auth-switch {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.guest-auth-mount.visible .auth-panel h2     { transition-delay: 0.05s; opacity: 1; transform: none; }
+.guest-auth-mount.visible .auth-panel p      { transition-delay: 0.15s; opacity: 1; transform: none; }
+.guest-auth-mount.visible .auth-panel input:nth-of-type(1) { transition-delay: 0.25s; opacity: 1; transform: none; }
+.guest-auth-mount.visible .auth-panel input:nth-of-type(2) { transition-delay: 0.35s; opacity: 1; transform: none; }
+.guest-auth-mount.visible .auth-panel .auth-message { transition-delay: 0.42s; opacity: 1; transform: none; }
+.guest-auth-mount.visible .auth-panel .auth-submit  { transition-delay: 0.50s; opacity: 1; transform: none; }
+.guest-auth-mount.visible .auth-panel .auth-switch  { transition-delay: 0.60s; opacity: 1; transform: none; }
+    .guest-screen[hidden],
+    .collection-row[hidden] {
+      display: none;
+    }
+
     .collection-row {
       padding: 16px 24px 0 24px;
       display: flex;
@@ -580,6 +811,69 @@
       max-width: 280px;
       line-height: 1.5;
     }
+
+
+    /* --- АВТОРИЗАЦИЯ SUPABASE --- */
+    .auth-panel {
+      width: 100%;
+      max-width: 330px;
+      padding: 0 20px 30px;
+      text-align: center;
+    }
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      margin-top: 8px;
+    }
+    .auth-form input {
+      width: 100%;
+      height: 48px;
+      border: 1px solid #dedede;
+      border-radius: 12px;
+      padding: 0 14px;
+      background: #fff;
+      color: #171717;
+      font: inherit;
+      font-size: 14px;
+      user-select: text;
+      -webkit-user-select: text;
+      outline: none;
+    }
+    .auth-form input:focus {
+      border-color: #555;
+      box-shadow: 0 0 0 3px rgba(0,0,0,.06);
+    }
+    .auth-submit {
+      min-height: 48px;
+      border: 0;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #3a3a3a, #171717);
+      color: #fff;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .auth-submit:disabled {
+      opacity: .6;
+      cursor: wait;
+    }
+    .auth-switch {
+      border: 0;
+      background: transparent;
+      color: #555;
+      font: inherit;
+      font-size: 13px;
+      padding: 8px;
+      cursor: pointer;
+    }
+    .auth-message {
+      min-height: 18px;
+      color: #b3261e;
+      font-size: 12px;
+      line-height: 1.4;
+    }
   </style>
 </head>
 <body>
@@ -602,7 +896,18 @@
     </div>
 
     <div class="main-screen" id="mainScreen">
-      <div class="collection-row">
+      <div class="guest-screen" id="guestScreen" hidden>
+        <div class="guest-message" id="guestMessage" aria-live="polite">
+          <span class="guest-line guest-ouch" id="guestOuch">Ой!</span>
+          <span class="guest-line" id="guestHello">Привет,</span>
+          <span class="guest-line" id="guestUnknown">мы тебя не узнали...</span>
+          <span class="guest-line" id="guestInvite">Войди или зарегистрируйся в свой аккаунт Monencoll!</span>
+<div class="typing-dots" id="typingDots" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="typing-dots" id="typingDots" aria-hidden="true"><span></span><span></span><span></span></div>
+        </div>
+        <div class="guest-auth-mount" id="guestAuthMount"></div>
+      </div>
+      <div class="collection-row" id="collectionRow" hidden>
         <div class="collection-card">
           <div class="counter">0</div>
           <div class="subtitle">У вас в коллекции</div>
@@ -623,8 +928,25 @@
 <div class="spark-container"></div>
 </div>
 
-  <h2>Ваш профиль</h2>
-      <p>Здесь будет статистика собранных наклеек, достижения и настройки аккаунта.</p>
+  <div class="auth-panel" id="authPanel">
+    <div id="authLoggedOut">
+      <h2 id="authTitle">Вход</h2>
+      <p id="authDescription">Войдите в свой аккаунт Monencoll.</p>
+      <form id="authForm" class="auth-form">
+        <input id="authEmail" type="email" placeholder="Электронная почта" autocomplete="email" required>
+        <input id="authPassword" type="password" placeholder="Пароль" autocomplete="current-password" minlength="6" required>
+        <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
+        <button class="auth-submit" id="authSubmit" type="submit">Войти</button>
+        <button class="auth-switch" id="authSwitch" type="button">Нет аккаунта? Зарегистрироваться</button>
+      </form>
+    </div>
+    <div id="authLoggedIn" hidden>
+      <h2>Ваш профиль</h2>
+      <p id="authUserEmail"></p>
+      <button class="auth-submit" id="authLogout" type="button">Выйти из аккаунта</button>
+      <div class="auth-message" id="authAccountMessage" role="status" aria-live="polite"></div>
+    </div>
+  </div>
     </div>
 
     <!-- ВЫНЕСЕННЫЕ ЭЛЕМЕНТЫ -->
@@ -652,6 +974,7 @@
 <audio id="lightningSound" preload="auto">
   <source src="sounds/lightning.mp3" type="audio/mpeg">
 </audio>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <script>
     // --- 1. МОЛНИИ ---
@@ -744,7 +1067,7 @@ function lightningVibration() {
 }
 
     function openProfile() {
-      if (isProfileOpen) return;
+      if (isProfileOpen || !currentSession?.user) return;
       isProfileOpen = true;
 
 setTimeout(() => {
@@ -864,6 +1187,10 @@ function animateSparks(timestamp) {
 requestAnimationFrame(animateSparks);
 }, 500);
 
+      if (authPanel.parentElement !== platformProfile) {
+        platformProfile.appendChild(authPanel);
+      }
+
       accountBtn.classList.add('is-back');
       platformProfile.classList.add('active');
       
@@ -888,6 +1215,17 @@ lightningSound.load();
 
       platformProfile.classList.remove('active');
       accountBtn.classList.remove('is-back');
+
+      if (!currentSession?.user) {
+        guestAuthMount.appendChild(authPanel);
+        guestAuthMount.classList.remove('visible');
+        clearTimeout(guestAuthTimer);
+        guestAuthTimer = setTimeout(() => {
+          if (!currentSession?.user && !isProfileOpen) {
+            guestAuthMount.classList.add('visible');
+          }
+        }, 450);
+      }
       
       photoLayer.classList.remove('hidden');
       sheet.classList.remove('hidden');
@@ -899,6 +1237,9 @@ lightningSound.load();
     }
 
     accountBtn.addEventListener('click', () => {
+      // Гостю доступна авторизация только на главном экране.
+      if (!currentSession?.user) return;
+
       if (isProfileOpen) {
         closeProfile();
       } else {
@@ -961,6 +1302,280 @@ if ('serviceWorker' in navigator) {
       .catch(err => console.log('Ошибка SW:', err));
   });
 }
+
+    // --- 6. АВТОРИЗАЦИЯ SUPABASE ---
+    const SUPABASE_URL = 'https://cjzevvwkhkcedamckcqw.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_28OpcYKH5gEBlHldOCf3jA_1WpFkNwd';
+    const supabaseClient = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_PUBLISHABLE_KEY
+    );
+
+    const authForm = document.getElementById('authForm');
+    const authTitle = document.getElementById('authTitle');
+    const authDescription = document.getElementById('authDescription');
+    const authEmail = document.getElementById('authEmail');
+    const authPassword = document.getElementById('authPassword');
+    const authMessage = document.getElementById('authMessage');
+    const authSubmit = document.getElementById('authSubmit');
+    const authSwitch = document.getElementById('authSwitch');
+    const authLoggedOut = document.getElementById('authLoggedOut');
+    const authLoggedIn = document.getElementById('authLoggedIn');
+    const authUserEmail = document.getElementById('authUserEmail');
+    const authLogout = document.getElementById('authLogout');
+    const collectionRow = document.getElementById('collectionRow');
+    const guestScreen = document.getElementById('guestScreen');
+    const guestAuthMount = document.getElementById('guestAuthMount');
+    const guestMessage = document.getElementById('guestMessage');
+    const guestIntroTimers = [];
+    let isSignUpMode = false;
+    let currentSession = null;
+    let guestAuthTimer = null;
+
+    function clearGuestIntroTimers() {
+      guestIntroTimers.forEach(timer => clearTimeout(timer));
+      guestIntroTimers.length = 0;
+      clearTimeout(guestAuthTimer);
+    }
+
+    function splitLineToChars(el) {
+  if (el.dataset.split === '1') return;
+  const text = el.textContent;
+  el.textContent = '';
+
+  const words = text.split(' ');
+  words.forEach((word, wi) => {
+    if (word.length === 0) return;
+
+    const wordSpan = document.createElement('span');
+    wordSpan.className = 'word';
+
+    for (const ch of word) {
+      const span = document.createElement('span');
+      span.className = 'char';
+      span.textContent = ch;
+      wordSpan.appendChild(span);
+    }
+    el.appendChild(wordSpan);
+
+    if (wi < words.length - 1) {
+      el.appendChild(document.createTextNode(' '));
+    }
+  });
+
+  el.dataset.split = '1';
+}
+
+function resetChars(el) {
+  el.querySelectorAll('.char').forEach((c, i) => {
+    c.style.transitionDelay = '0ms';
+    c.style.opacity = '';
+    c.style.transform = '';
+  });
+}
+
+function animateChars(el, baseDelay = 0, step = 28) {
+  const chars = el.querySelectorAll('.char');
+  chars.forEach((c, i) => {
+    c.style.transitionDelay = (baseDelay + i * step) + 'ms';
+  });
+}
+
+function startGuestIntro() {
+  clearGuestIntroTimers();
+  guestMessage.classList.remove('stage-1', 'stage-2', 'stage-3', 'stage-4');
+
+  const lineIds = ['guestOuch', 'guestHello', 'guestUnknown', 'guestInvite'];
+  lineIds.forEach(id => {
+    const el = document.getElementById(id);
+    el.classList.remove('visible');
+    splitLineToChars(el);
+    resetChars(el);
+  });
+
+  const dots = document.getElementById('typingDots');
+  dots.classList.remove('visible');
+
+  const showDots = () => dots.classList.add('visible');
+  const hideDots = () => dots.classList.remove('visible');
+
+  const showLine = (id, delay) => {
+    guestIntroTimers.push(setTimeout(() => {
+      if (!currentSession?.user && !isProfileOpen) {
+        hideDots();
+        const el = document.getElementById(id);
+        el.classList.add('visible');
+        animateChars(el, 0, 32);
+      }
+    }, delay));
+  };
+
+      // «Ой!» — самое первое появление
+  guestIntroTimers.push(setTimeout(() => {
+    if (!currentSession?.user && !isProfileOpen) showDots();
+  }, 200));
+  showLine('guestOuch', 900);
+
+    // stage-1: «Ой!» уехало → точки на месте «Привет,» → печать
+  guestIntroTimers.push(setTimeout(() => {
+    if (!currentSession?.user && !isProfileOpen) {
+      guestMessage.classList.add('stage-1');
+      showDots();
+    }
+  }, 1700));
+  showLine('guestHello', 2900); // пауза с точками ~1200 мс (было 800)
+
+  // stage-2: «Привет,» уехало → точки → печать
+  guestIntroTimers.push(setTimeout(() => {
+    if (!currentSession?.user && !isProfileOpen) {
+      guestMessage.classList.add('stage-2');
+      showDots();
+    }
+  }, 4300));
+  showLine('guestUnknown', 5100); // пауза ~800 мс
+
+  // stage-3: «мы тебя не узнали...» уехало → точки → печать
+  guestIntroTimers.push(setTimeout(() => {
+    if (!currentSession?.user && !isProfileOpen) {
+      guestMessage.classList.add('stage-3');
+      showDots();
+    }
+  }, 6600));
+  showLine('guestInvite', 7900); // пауза ~1300 мс (было 800)
+
+  // «Войди...» напечаталось. Держим паузу ~3 сек.
+  // Затем — три точки ниже последнего текста (опущены).
+  guestIntroTimers.push(setTimeout(() => {
+    if (!currentSession?.user && !isProfileOpen) {
+      dots.classList.add('final');
+      showDots();
+    }
+  }, 10900));
+
+  // точки исчезают, «Войди...» уезжает вверх, старые строки скрываются
+  guestIntroTimers.push(setTimeout(() => {
+    if (!currentSession?.user && !isProfileOpen) {
+      hideDots();
+      dots.classList.remove('final');
+      guestMessage.classList.add('stage-5');
+    }
+  }, 11700));
+
+  // каскадно показываем форму авторизации
+  guestIntroTimers.push(setTimeout(() => {
+    if (!currentSession?.user && !isProfileOpen) {
+      guestAuthMount.classList.add('visible');
+    }
+  }, 12400));
+}
+
+    function setAuthMode(signUp) {
+      isSignUpMode = signUp;
+      authTitle.textContent = signUp ? 'Регистрация' : 'Вход';
+      authDescription.textContent = signUp
+        ? 'Создайте аккаунт Monencoll.'
+        : 'Войдите в свой аккаунт Monencoll.';
+      authSubmit.textContent = signUp ? 'Зарегистрироваться' : 'Войти';
+      authSwitch.textContent = signUp
+        ? 'Уже есть аккаунт? Войти'
+        : 'Нет аккаунта? Зарегистрироваться';
+      authPassword.autocomplete = signUp ? 'new-password' : 'current-password';
+      authMessage.textContent = '';
+    }
+
+    function showAuthError(message) {
+      authMessage.textContent = message;
+    }
+
+    authSwitch.addEventListener('click', () => {
+      setAuthMode(!isSignUpMode);
+    });
+
+    authForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      showAuthError('');
+      authSubmit.disabled = true;
+
+      const email = authEmail.value.trim();
+      const password = authPassword.value;
+
+      try {
+        let result;
+        if (isSignUpMode) {
+          result = await supabaseClient.auth.signUp({ email, password });
+        } else {
+          result = await supabaseClient.auth.signInWithPassword({ email, password });
+        }
+
+        if (result.error) throw result.error;
+
+        if (isSignUpMode && !result.data.session) {
+          showAuthError('Аккаунт создан. Проверьте настройки Supabase: подтверждение почты должно быть отключено.');
+        } else {
+          authForm.reset();
+        }
+      } catch (error) {
+        const messages = {
+          'Invalid login credentials': 'Неверная почта или пароль.',
+          'User already registered': 'Аккаунт с такой почтой уже существует.',
+          'Password should be at least 6 characters': 'Пароль должен содержать минимум 6 символов.'
+        };
+        showAuthError(messages[error.message] || error.message || 'Не удалось выполнить запрос.');
+      } finally {
+        authSubmit.disabled = false;
+      }
+    });
+
+    authLogout.addEventListener('click', async () => {
+      authLogout.disabled = true;
+      const { error } = await supabaseClient.auth.signOut();
+      if (error) {
+        document.getElementById('authAccountMessage').textContent = error.message;
+      }
+      authLogout.disabled = false;
+    });
+
+    function renderAuthState(session) {
+      currentSession = session || null;
+      const user = currentSession?.user;
+      authLoggedOut.hidden = Boolean(user);
+      authLoggedIn.hidden = !user;
+
+      if (user) {
+        collectionRow.hidden = false;
+        guestScreen.hidden = true;
+        guestScreen.classList.remove('active');
+        guestAuthMount.classList.remove('visible');
+        clearGuestIntroTimers();
+        if (authPanel.parentElement !== platformProfile) {
+          platformProfile.appendChild(authPanel);
+        }
+        authUserEmail.textContent = user.email || 'Аккаунт Monencoll';
+      } else {
+        collectionRow.hidden = true;
+        guestScreen.hidden = false;
+        if (!isProfileOpen) guestAuthMount.appendChild(authPanel);
+        setAuthMode(false);
+        guestAuthMount.classList.remove('visible');
+        requestAnimationFrame(() => {
+          guestScreen.classList.add('active');
+          startGuestIntro();
+        });
+      }
+    }
+
+    supabaseClient.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        showAuthError(error.message);
+        return;
+      }
+      renderAuthState(data.session);
+    });
+
+    supabaseClient.auth.onAuthStateChange((_event, session) => {
+      renderAuthState(session);
+    });
+
   </script>
 </body>
 </html>
