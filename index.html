@@ -437,11 +437,16 @@
       cursor: pointer;
     }
     .bottom-sheet.open {
-  height: calc(100dvh - 20px);
+  height: 100dvh;
   overflow-y: auto;
   scrollbar-width: none;
   -ms-overflow-style: none;
   cursor: default;
+}
+@media (display-mode: standalone) {
+  .bottom-sheet.open {
+    height: calc(100dvh - 20px);
+  }
 }
     .bottom-sheet.open::-webkit-scrollbar {
       display: none;
