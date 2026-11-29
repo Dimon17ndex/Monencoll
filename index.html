@@ -841,11 +841,28 @@
       -webkit-user-select: text;
       outline: none;
     }
+    .input-group {
+  position: relative;
+  width: 100%;
+}
+.input-group input {
+  width: 100%;
+  padding-right: 56px;
+}
+.input-suffix {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #888;
+  font-size: 14px;
+  pointer-events: none;
+}
     .auth-form input:focus {
       border-color: #555;
       box-shadow: 0 0 0 3px rgba(0,0,0,.06);
     }
-    .auth-submit {
+        .auth-submit {
       min-height: 48px;
       border: 0;
       border-radius: 12px;
@@ -854,6 +871,25 @@
       font: inherit;
       font-weight: 600;
       cursor: pointer;
+    }
+
+    /* Кнопка выхода: пошире по бокам + плавное появление/исчезновение */
+    #authLogout {
+      display: block;
+      width: calc(100% + 40px);
+      margin-left: -20px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #authLoggedIn:not([hidden]) #authLogout {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    #authLogout.is-leaving {
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
     }
     .auth-submit:disabled {
       opacity: .6;
@@ -933,7 +969,10 @@
       <h2 id="authTitle">Вход</h2>
       <p id="authDescription">Войдите в свой аккаунт Monencoll.</p>
       <form id="authForm" class="auth-form">
-        <input id="authEmail" type="email" placeholder="Электронная почта" autocomplete="email" required>
+        <div class="input-group">
+  <input id="authUsername" type="text" placeholder="Ваш ник" autocomplete="username" required>
+  <span class="input-suffix">@mon</span>
+</div>
         <input id="authPassword" type="password" placeholder="Пароль" autocomplete="current-password" minlength="6" required>
         <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
         <button class="auth-submit" id="authSubmit" type="submit">Войти</button>
@@ -941,11 +980,10 @@
       </form>
     </div>
     <div id="authLoggedIn" hidden>
-      <h2>Ваш профиль</h2>
-      <p id="authUserEmail"></p>
-      <button class="auth-submit" id="authLogout" type="button">Выйти из аккаунта</button>
-      <div class="auth-message" id="authAccountMessage" role="status" aria-live="polite"></div>
-    </div>
+  <h2 id="authUserNick">Ваш профиль</h2>
+  <button class="auth-submit" id="authLogout" type="button">Выйти из аккаунта</button>
+  <div class="auth-message" id="authAccountMessage" role="status" aria-live="polite"></div>
+</div>
   </div>
     </div>
 
@@ -1314,14 +1352,14 @@ if ('serviceWorker' in navigator) {
     const authForm = document.getElementById('authForm');
     const authTitle = document.getElementById('authTitle');
     const authDescription = document.getElementById('authDescription');
-    const authEmail = document.getElementById('authEmail');
+    const authUsername = document.getElementById('authUsername');
     const authPassword = document.getElementById('authPassword');
     const authMessage = document.getElementById('authMessage');
     const authSubmit = document.getElementById('authSubmit');
     const authSwitch = document.getElementById('authSwitch');
     const authLoggedOut = document.getElementById('authLoggedOut');
     const authLoggedIn = document.getElementById('authLoggedIn');
-    const authUserEmail = document.getElementById('authUserEmail');
+    const authUserNick = document.getElementById('authUserNick');
     const authLogout = document.getElementById('authLogout');
     const collectionRow = document.getElementById('collectionRow');
     const guestScreen = document.getElementById('guestScreen');
@@ -1496,8 +1534,15 @@ function startGuestIntro() {
       showAuthError('');
       authSubmit.disabled = true;
 
-      const email = authEmail.value.trim();
-      const password = authPassword.value;
+      const rawUsername = authUsername.value.trim();
+const username = rawUsername.replace(/[^a-zA-Z0-9_-]/g, '');
+if (!username) {
+  showAuthError('Введите корректный ник (буквы, цифры, _ или -).');
+  authSubmit.disabled = false;
+  return;
+}
+const email = `${username}@mon`;
+const password = authPassword.value;
 
       try {
         let result;
@@ -1526,11 +1571,15 @@ function startGuestIntro() {
       }
     });
 
-    authLogout.addEventListener('click', async () => {
+        authLogout.addEventListener('click', async () => {
       authLogout.disabled = true;
+      authLogout.classList.add('is-leaving');       // плавно скрываем кнопку
+      await new Promise(r => setTimeout(r, 450));   // ждём окончания анимации
       const { error } = await supabaseClient.auth.signOut();
       if (error) {
         document.getElementById('authAccountMessage').textContent = error.message;
+        authLogout.classList.remove('is-leaving');  // вернуть, если ошибка
+        authLogout.disabled = false;
       }
       authLogout.disabled = false;
     });
@@ -1550,7 +1599,7 @@ function startGuestIntro() {
         if (authPanel.parentElement !== platformProfile) {
           platformProfile.appendChild(authPanel);
         }
-        authUserEmail.textContent = user.email || 'Аккаунт Monencoll';
+        authUserNick.textContent = (user.email || '').replace(/@mon$/, '') || 'Ваш профиль';
       } else {
         collectionRow.hidden = true;
         guestScreen.hidden = false;
