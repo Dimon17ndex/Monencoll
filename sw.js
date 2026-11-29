@@ -1,4 +1,4 @@
-const CACHE_NAME = 'monencoll-v2';
+const CACHE_NAME = 'monencoll-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -35,8 +35,22 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Перехватываем запросы: сначала смотрим в кэш, потом в сеть
+// Для навигации (открытие страницы) — сначала сеть, потом кэш.
+// Для остальных ресурсов — сначала кэш, потом сеть.
 self.addEventListener('fetch', (event) => {
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          return response;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       if (cachedResponse) {
