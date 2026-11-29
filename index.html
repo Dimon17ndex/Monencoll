@@ -437,12 +437,12 @@
       cursor: pointer;
     }
     .bottom-sheet.open {
-      height: 100dvh;
-      overflow-y: auto;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-      cursor: default;
-    }
+  height: calc(100dvh - 20px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  cursor: default;
+}
     .bottom-sheet.open::-webkit-scrollbar {
       display: none;
     }
