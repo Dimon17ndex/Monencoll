@@ -1020,18 +1020,13 @@
 </div>
         <input id="authPassword" type="password" placeholder="Пароль" autocomplete="current-password" minlength="6" required>
         <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
-        <button class="auth-submit" id="authSubmit" type="submit">
-  <span class="btn-label">Войти</span>
-  <span class="btn-spinner" aria-hidden="true"></span>
-</button>
+        <button class="auth-submit" id="authSubmit" type="submit">Войти</button>
+        <button class="auth-switch" id="authSwitch" type="button">Нет аккаунта? Зарегистрироваться</button>
       </form>
     </div>
     <div id="authLoggedIn" hidden>
   <h2 id="authUserNick">Ваш профиль</h2>
-  <button class="auth-submit" id="authLogout" type="button">
-  <span class="btn-label">Выйти из аккаунта</span>
-  <span class="btn-spinner" aria-hidden="true"></span>
-</button>
+  <button class="auth-submit" id="authLogout" type="button">Выйти из аккаунта</button>
   <div class="auth-message" id="authAccountMessage" role="status" aria-live="polite"></div>
 </div>
   </div>
@@ -1558,90 +1553,81 @@ function startGuestIntro() {
 }
 
     function setAuthMode(signUp) {
-  isSignUpMode = signUp;
-  authTitle.textContent = signUp ? 'Регистрация' : 'Вход';
-  authDescription.textContent = signUp
-    ? 'Создайте аккаунт Monencoll.'
-    : 'Войдите в свой аккаунт Monencoll.';
-  setSubmitLabel(authSubmit, signUp ? 'Зарегистрироваться' : 'Войти');
-  authSwitch.textContent = signUp
-    ? 'Уже есть аккаунт? Войти'
-    : 'Нет аккаунта? Зарегистрироваться';
-  authPassword.autocomplete = signUp ? 'new-password' : 'current-password';
-  authMessage.textContent = '';
-}
+      isSignUpMode = signUp;
+      authTitle.textContent = signUp ? 'Регистрация' : 'Вход';
+      authDescription.textContent = signUp
+        ? 'Создайте аккаунт Monencoll.'
+        : 'Войдите в свой аккаунт Monencoll.';
+      authSubmit.textContent = signUp ? 'Зарегистрироваться' : 'Войти';
+      authSwitch.textContent = signUp
+        ? 'Уже есть аккаунт? Войти'
+        : 'Нет аккаунта? Зарегистрироваться';
+      authPassword.autocomplete = signUp ? 'new-password' : 'current-password';
+      authMessage.textContent = '';
+    }
 
     function showAuthError(message) {
       authMessage.textContent = message;
     }
-
-function setBtnLoading(btn, loading) {
-  btn.classList.toggle('is-loading', loading);
-  btn.disabled = loading;
-  btn.setAttribute('aria-busy', loading ? 'true' : 'false');
-}
-
-function setSubmitLabel(btn, text) {
-  const label = btn.querySelector('.btn-label');
-  if (label) label.textContent = text;
-}
 
     authSwitch.addEventListener('click', () => {
       setAuthMode(!isSignUpMode);
     });
 
     authForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  showAuthError('');
-  setBtnLoading(authSubmit, true);          // ← было authSubmit.disabled = true;
+      event.preventDefault();
+      showAuthError('');
+      authSubmit.disabled = true;
 
-  const rawUsername = authUsername.value.trim();
-  const username = rawUsername.replace(/[^a-zA-Z0-9_-]/g, '');
-  if (!username) {
-    showAuthError('Введите корректный ник (буквы, цифры, _ или -).');
-    setBtnLoading(authSubmit, false);       // ← было authSubmit.disabled = false;
-    return;
-  }
-  const email = `${username}@mon`;
-  const password = authPassword.value;
+      const rawUsername = authUsername.value.trim();
+const username = rawUsername.replace(/[^a-zA-Z0-9_-]/g, '');
+if (!username) {
+  showAuthError('Введите корректный ник (буквы, цифры, _ или -).');
+  authSubmit.disabled = false;
+  return;
+}
+const email = `${username}@mon`;
+const password = authPassword.value;
 
-  try {
-    let result;
-    if (isSignUpMode) {
-      result = await supabaseClient.auth.signUp({ email, password });
-    } else {
-      result = await supabaseClient.auth.signInWithPassword({ email, password });
-    }
+      try {
+        let result;
+        if (isSignUpMode) {
+          result = await supabaseClient.auth.signUp({ email, password });
+        } else {
+          result = await supabaseClient.auth.signInWithPassword({ email, password });
+        }
 
-    if (result.error) throw result.error;
+        if (result.error) throw result.error;
 
-    if (isSignUpMode && !result.data.session) {
-      showAuthError('Аккаунт создан. Проверьте настройки Supabase: подтверждение почты должно быть отключено.');
-    } else {
-      authForm.reset();
-    }
-  } catch (error) {
-    const messages = {
-      'Invalid login credentials': 'Неверная почта или пароль.',
-      'User already registered': 'Аккаунт с такой почтой уже существует.',
-      'Password should be at least 6 characters': 'Пароль должен содержать минимум 6 символов.'
-    };
-    showAuthError(messages[error.message] || error.message || 'Не удалось выполнить запрос.');
-  } finally {
-    setBtnLoading(authSubmit, false);       // ← было authSubmit.disabled = false;
-  }
-});
+        if (isSignUpMode && !result.data.session) {
+          showAuthError('Аккаунт создан. Проверьте настройки Supabase: подтверждение почты должно быть отключено.');
+        } else {
+          authForm.reset();
+        }
+      } catch (error) {
+        const messages = {
+          'Invalid login credentials': 'Неверная почта или пароль.',
+          'User already registered': 'Аккаунт с такой почтой уже существует.',
+          'Password should be at least 6 characters': 'Пароль должен содержать минимум 6 символов.'
+        };
+        showAuthError(messages[error.message] || error.message || 'Не удалось выполнить запрос.');
+      } finally {
+        authSubmit.disabled = false;
+      }
+    });
 
         authLogout.addEventListener('click', async () => {
-  setBtnLoading(authLogout, true);              // ← вместо disabled + is-leaving
-  await new Promise(r => setTimeout(r, 450));
-
-  const { error } = await supabaseClient.auth.signOut();
-  if (error) {
-    document.getElementById('authAccountMessage').textContent = error.message;
-  }
-  setBtnLoading(authLogout, false);             // ← всегда снимаем лоадер
-});
+      authLogout.disabled = true;
+      authLogout.classList.add('is-leaving');       // плавно скрываем кнопку
+      await new Promise(r => setTimeout(r, 450));   // ждём окончания анимации
+      const { error } = await supabaseClient.auth.signOut();
+      if (error) {
+        document.getElementById('authAccountMessage').textContent = error.message;
+        authLogout.classList.remove('is-leaving');  // вернуть, если ошибка
+        authLogout.disabled = false;
+      }
+      authLogout.disabled = false;
+    });
 
     function renderAuthState(session) {
       currentSession = session || null;
