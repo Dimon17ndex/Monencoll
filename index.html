@@ -1740,6 +1740,10 @@ const password = authPassword.value;
       const H = window.innerHeight;
       const particles = [];
 
+      if ('vibrate' in navigator) {
+        navigator.vibrate([15, 40, 15]);
+      }
+      
       const rand = (min, max) => Math.random() * (max - min) + min;
 
       // Две точки старта — слева и справа снизу
