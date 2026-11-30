@@ -354,12 +354,11 @@
 .guest-auth-mount.visible .auth-panel .auth-message { transition-delay: 0.42s; opacity: 1; transform: none; }
 .guest-auth-mount.visible .auth-panel .auth-submit  { transition-delay: 0.50s; opacity: 1; transform: none; }
 .guest-auth-mount.visible .auth-panel .auth-switch  { transition-delay: 0.60s; opacity: 1; transform: none; }
-    .guest-screen[hidden],
-    .collection-row[hidden] {
+        .guest-screen[hidden] {
       display: none;
     }
 
-    .collection-row {
+        .collection-row {
       padding: 16px 24px 0 24px;
       display: flex;
       align-items: stretch;
@@ -367,6 +366,24 @@
       width: 100%;
       position: relative;
       z-index: 1;
+
+      opacity: 0;
+      transform: translateY(-14px);
+      visibility: hidden;
+      transition:
+        opacity 0.45s ease,
+        transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+        visibility 0s linear 0.45s;
+    }
+
+    .collection-row.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+      visibility: visible;
+      transition:
+        opacity 0.45s ease,
+        transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+        visibility 0s;
     }
     .collection-card {
       flex: 1;
@@ -955,6 +972,15 @@
       font-size: 12px;
       line-height: 1.4;
     }
+        /* --- КОНФЕТТИ --- */
+    .confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+    }
   </style>
 </head>
 <body>
@@ -988,7 +1014,7 @@
         </div>
         <div class="guest-auth-mount" id="guestAuthMount"></div>
       </div>
-      <div class="collection-row" id="collectionRow" hidden>
+            <div class="collection-row" id="collectionRow">
         <div class="collection-card">
           <div class="counter">0</div>
           <div class="subtitle">У вас в коллекции</div>
@@ -1020,13 +1046,19 @@
 </div>
         <input id="authPassword" type="password" placeholder="Пароль" autocomplete="current-password" minlength="6" required>
         <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
-        <button class="auth-submit" id="authSubmit" type="submit">Войти</button>
+        <button class="auth-submit" id="authSubmit" type="submit">
+  <span class="btn-label">Войти</span>
+  <span class="btn-spinner" aria-hidden="true"></span>
+</button>
         <button class="auth-switch" id="authSwitch" type="button">Нет аккаунта? Зарегистрироваться</button>
       </form>
     </div>
     <div id="authLoggedIn" hidden>
   <h2 id="authUserNick">Ваш профиль</h2>
-  <button class="auth-submit" id="authLogout" type="button">Выйти из аккаунта</button>
+  <button class="auth-submit" id="authLogout" type="button">
+  <span class="btn-label">Выйти из аккаунта</span>
+  <span class="btn-spinner" aria-hidden="true"></span>
+</button>
   <div class="auth-message" id="authAccountMessage" role="status" aria-live="polite"></div>
 </div>
   </div>
@@ -1058,6 +1090,7 @@
   <source src="sounds/lightning.mp3" type="audio/mpeg">
 </audio>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
   <script>
     // --- 1. МОЛНИИ ---
@@ -1558,7 +1591,7 @@ function startGuestIntro() {
       authDescription.textContent = signUp
         ? 'Создайте аккаунт Monencoll.'
         : 'Войдите в свой аккаунт Monencoll.';
-      authSubmit.textContent = signUp ? 'Зарегистрироваться' : 'Войти';
+            setSubmitLabel(authSubmit, signUp ? 'Зарегистрироваться' : 'Войти');
       authSwitch.textContent = signUp
         ? 'Уже есть аккаунт? Войти'
         : 'Нет аккаунта? Зарегистрироваться';
@@ -1570,6 +1603,17 @@ function startGuestIntro() {
       authMessage.textContent = message;
     }
 
+    function setBtnLoading(btn, loading) {
+      btn.classList.toggle('is-loading', loading);
+      btn.disabled = loading;
+      btn.setAttribute('aria-busy', loading ? 'true' : 'false');
+    }
+
+    function setSubmitLabel(btn, text) {
+      const label = btn.querySelector('.btn-label');
+      if (label) label.textContent = text;
+    }
+
     authSwitch.addEventListener('click', () => {
       setAuthMode(!isSignUpMode);
     });
@@ -1577,13 +1621,13 @@ function startGuestIntro() {
     authForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       showAuthError('');
-      authSubmit.disabled = true;
+      setBtnLoading(authSubmit, true);
 
       const rawUsername = authUsername.value.trim();
 const username = rawUsername.replace(/[^a-zA-Z0-9_-]/g, '');
 if (!username) {
   showAuthError('Введите корректный ник (буквы, цифры, _ или -).');
-  authSubmit.disabled = false;
+    setBtnLoading(authSubmit, false);
   return;
 }
 const email = `${username}@mon`;
@@ -1597,12 +1641,13 @@ const password = authPassword.value;
           result = await supabaseClient.auth.signInWithPassword({ email, password });
         }
 
-        if (result.error) throw result.error;
+                if (result.error) throw result.error;
 
         if (isSignUpMode && !result.data.session) {
           showAuthError('Аккаунт создан. Проверьте настройки Supabase: подтверждение почты должно быть отключено.');
         } else {
           authForm.reset();
+          launchConfetti();   // ← запускаем конфетти
         }
       } catch (error) {
         const messages = {
@@ -1611,22 +1656,21 @@ const password = authPassword.value;
           'Password should be at least 6 characters': 'Пароль должен содержать минимум 6 символов.'
         };
         showAuthError(messages[error.message] || error.message || 'Не удалось выполнить запрос.');
-      } finally {
-        authSubmit.disabled = false;
+            } finally {
+        setBtnLoading(authSubmit, false);
       }
     });
 
-        authLogout.addEventListener('click', async () => {
-      authLogout.disabled = true;
-      authLogout.classList.add('is-leaving');       // плавно скрываем кнопку
-      await new Promise(r => setTimeout(r, 450));   // ждём окончания анимации
+      authLogout.addEventListener('click', async () => {
+      setBtnLoading(authLogout, true);
+
       const { error } = await supabaseClient.auth.signOut();
+
       if (error) {
         document.getElementById('authAccountMessage').textContent = error.message;
-        authLogout.classList.remove('is-leaving');  // вернуть, если ошибка
-        authLogout.disabled = false;
       }
-      authLogout.disabled = false;
+
+      setBtnLoading(authLogout, false);
     });
 
     function renderAuthState(session) {
@@ -1635,8 +1679,8 @@ const password = authPassword.value;
       authLoggedOut.hidden = Boolean(user);
       authLoggedIn.hidden = !user;
 
-      if (user) {
-        collectionRow.hidden = false;
+            if (user) {
+        collectionRow.classList.add('is-visible');
         guestScreen.hidden = true;
         guestScreen.classList.remove('active');
         guestAuthMount.classList.remove('visible');
@@ -1645,8 +1689,8 @@ const password = authPassword.value;
           platformProfile.appendChild(authPanel);
         }
         authUserNick.textContent = (user.email || '').replace(/@mon$/, '') || 'Ваш профиль';
-      } else {
-        collectionRow.hidden = true;
+            } else {
+        collectionRow.classList.remove('is-visible');
         guestScreen.hidden = false;
         if (!isProfileOpen) guestAuthMount.appendChild(authPanel);
         setAuthMode(false);
@@ -1670,6 +1714,124 @@ const password = authPassword.value;
       renderAuthState(session);
     });
 
+    // --- 7. КОНФЕТТИ ---
+    const confettiCanvas = document.getElementById('confettiCanvas');
+    const confettiCtx = confettiCanvas.getContext('2d');
+
+    function resizeConfettiCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      confettiCanvas.width = window.innerWidth * dpr;
+      confettiCanvas.height = window.innerHeight * dpr;
+      confettiCanvas.style.width = window.innerWidth + 'px';
+      confettiCanvas.style.height = window.innerHeight + 'px';
+      confettiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeConfettiCanvas();
+    window.addEventListener('resize', resizeConfettiCanvas);
+
+    const CONFETTI_COLORS = [
+      '#ff3b30', '#ff9500', '#ffcc00',
+      '#34c759', '#007aff', '#5856d6',
+      '#af52de', '#ff2d55', '#ffffff'
+    ];
+
+    function launchConfetti() {
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const particles = [];
+
+      const rand = (min, max) => Math.random() * (max - min) + min;
+
+      // Две точки старта — слева и справа снизу
+      const starts = [
+        { x: W * 0.08, y: H + 20 },
+        { x: W * 0.92, y: H + 20 }
+      ];
+
+      // Сколько конфетти в каждом потоке
+      const PER_SIDE = 70;
+
+      starts.forEach(start => {
+        for (let i = 0; i < PER_SIDE; i++) {
+          const angle = rand(-Math.PI * 0.75, -Math.PI * 0.25); // вверх с разлётом
+          const speed = rand(8, 16);
+
+          particles.push({
+            x: start.x + rand(-15, 15),
+            y: start.y + rand(-10, 10),
+            vx: Math.cos(angle) * speed * (start.x < W / 2 ? 1 : -1) * 0.6 + rand(-1, 1),
+            vy: Math.sin(angle) * speed,
+            gravity: 0.32,
+            drag: 0.992,
+
+            size: rand(6, 12),
+            color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+            rot: rand(0, Math.PI * 2),
+            rotSpeed: rand(-0.25, 0.25),
+
+            shape: Math.random() < 0.5 ? 'rect' : 'circle',
+
+            life: 0,
+            duration: rand(1800, 2800)
+          });
+        }
+      });
+
+      let lastTime = performance.now();
+
+      function frame(now) {
+        const dt = Math.min((now - lastTime) / 16.67, 2);
+        lastTime = now;
+
+        confettiCtx.clearRect(0, 0, W, H);
+
+        let alive = 0;
+
+        particles.forEach(p => {
+          if (p.life >= p.duration) return;
+          alive++;
+
+          p.life += dt * 16.67;
+
+          p.vx *= Math.pow(p.drag, dt);
+          p.vy *= Math.pow(p.drag, dt);
+          p.vy += p.gravity * dt;
+
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.rotSpeed * dt;
+
+          const progress = p.life / p.duration;
+          const opacity = progress < 0.1
+            ? progress / 0.1
+            : 1 - (progress - 0.1) / 0.9;
+
+          confettiCtx.save();
+          confettiCtx.globalAlpha = Math.max(0, opacity);
+          confettiCtx.translate(p.x, p.y);
+          confettiCtx.rotate(p.rot);
+          confettiCtx.fillStyle = p.color;
+
+          if (p.shape === 'rect') {
+            confettiCtx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+          } else {
+            confettiCtx.beginPath();
+            confettiCtx.arc(0, 0, p.size / 2.4, 0, Math.PI * 2);
+            confettiCtx.fill();
+          }
+
+          confettiCtx.restore();
+        });
+
+        if (alive > 0) {
+          requestAnimationFrame(frame);
+        } else {
+          confettiCtx.clearRect(0, 0, W, H);
+        }
+      }
+
+      requestAnimationFrame(frame);
+    }
   </script>
 </body>
 </html>
