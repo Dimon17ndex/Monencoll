@@ -981,6 +981,135 @@
       pointer-events: none;
       z-index: 9999;
     }
+        /* =========================================
+       СКАНЕР — РАСТЯГИВАЮЩАЯСЯ КНОПКА
+       ========================================= */
+    .scanner-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0);
+      z-index: 998; /* ниже двойника (1000), но выше контента */
+      pointer-events: none;
+      transition: background 0.4s ease;
+    }
+    .scanner-backdrop.active {
+      pointer-events: auto;
+      background: rgba(0, 0, 0, 0.45);
+    }
+
+    .scanner-clone {
+      position: fixed;
+      z-index: 1000;
+      background: linear-gradient(180deg, #4a4a4a 0%, #2a2a2a 60%, #1c1c1c 100%);
+      border-radius: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      transition:
+        left 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+        top 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+        width 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+        height 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+        border-radius 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      will-change: left, top, width, height, border-radius;
+    }
+
+    .scanner-clone.is-expanded {
+      border-radius: 0;
+      box-shadow: 0 0 40px rgba(0,0,0,0.5);
+    }
+
+    .scanner-clone svg {
+      width: 28px;
+      height: 28px;
+      display: block;
+      stroke: #ffffff;
+      stroke-width: 2;
+      fill: none;
+      pointer-events: none;
+      transition: width 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+                  height 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .scanner-clone.is-expanded svg {
+      width: 64px;
+      height: 64px;
+    }
+
+    /* Контент внутри раскрытой панели (появляется после растягивания) */
+    .scanner-content {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 40px 24px;
+      color: #ffffff;
+      font-family: 'Unbounded', Arial, sans-serif;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(14px);
+      pointer-events: none;
+      transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .scanner-clone.show-content .scanner-content {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+      transition-delay: 0.3s;
+    }
+
+    /* Иконка в центре — когда контент показан, скрываем её (не нужна) */
+    .scanner-clone.show-content > svg {
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .scanner-content h2 {
+      font-size: 22px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: 0.5px;
+    }
+    .scanner-content p {
+      font-size: 14px;
+      color: #b0b0b0;
+      line-height: 1.5;
+      max-width: 280px;
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    .scanner-close {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+    .scanner-close:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+    .scanner-close:active {
+      transform: scale(0.92);
+    }
+    .scanner-close svg {
+      width: 18px;
+      height: 18px;
+      stroke: #ffffff;
+      stroke-width: 2;
+      fill: none;
+    }
   </style>
 </head>
 <body>
@@ -1010,7 +1139,6 @@
           <span class="guest-line" id="guestUnknown">мы тебя не узнали...</span>
           <span class="guest-line" id="guestInvite">Войди или зарегистрируйся в свой аккаунт Monencoll!</span>
 <div class="typing-dots" id="typingDots" aria-hidden="true"><span></span><span></span><span></span></div>
-          <div class="typing-dots" id="typingDots" aria-hidden="true"><span></span><span></span><span></span></div>
         </div>
         <div class="guest-auth-mount" id="guestAuthMount"></div>
       </div>
@@ -1380,6 +1508,15 @@ lightningSound.load();
       }
     });
 
+    // --- Сканер: клик по кнопке «+» ---
+    const addBtn = document.querySelector('.add-btn');
+    if (addBtn) {
+      addBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openScanner();
+      });
+    }
+
     closeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       sheet.classList.remove('open');
@@ -1743,7 +1880,7 @@ const password = authPassword.value;
       if ('vibrate' in navigator) {
         navigator.vibrate([15, 40, 15]);
       }
-      
+
       const rand = (min, max) => Math.random() * (max - min) + min;
 
       // Две точки старта — слева и справа снизу
@@ -1835,6 +1972,89 @@ const password = authPassword.value;
       }
 
       requestAnimationFrame(frame);
+    }
+
+        // --- 8. СКАНЕР ---
+    function openScanner() {
+      const addBtn = document.querySelector('.add-btn');
+      if (!addBtn) return;
+      if (document.querySelector('.scanner-clone')) return; // уже открыто
+
+      const rect = addBtn.getBoundingClientRect();
+
+      // 1. Создаём двойник
+      const clone = document.createElement('div');
+      clone.className = 'scanner-clone';
+      clone.style.left = rect.left + 'px';
+      clone.style.top = rect.top + 'px';
+      clone.style.width = rect.width + 'px';
+      clone.style.height = rect.height + 'px';
+
+      // Иконка из оригинальной кнопки
+      const originalSvg = addBtn.querySelector('svg');
+      if (originalSvg) {
+        clone.appendChild(originalSvg.cloneNode(true));
+      }
+
+      // Контент будущей панели
+      const content = document.createElement('div');
+      content.className = 'scanner-content';
+      content.innerHTML = `
+        <button class="scanner-close" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" fill="#fff"/>
+          </svg>
+        </button>
+        <h2>Сканер</h2>
+        <p>Наведите камеру на наклейку Monster Energy, чтобы добавить её в коллекцию.</p>
+      `;
+      clone.appendChild(content);
+
+      // Бэкдроп (затемнение)
+      const backdrop = document.createElement('div');
+      backdrop.className = 'scanner-backdrop';
+
+      document.body.appendChild(backdrop);
+      document.body.appendChild(clone);
+
+      // Оригинал скрываем, чтобы не мешал
+      addBtn.style.visibility = 'hidden';
+
+      // 2. Через 200 мс — растягиваем до полного экрана
+      setTimeout(() => {
+        clone.style.left = '0px';
+        clone.style.top = '0px';
+        clone.style.width = '100vw';
+        clone.style.height = '100vh';
+        clone.classList.add('is-expanded');
+        backdrop.classList.add('active');
+      }, 200);
+
+      // 3. После растягивания — показываем контент
+      const contentTimer = setTimeout(() => {
+        clone.classList.add('show-content');
+      }, 200 + 600); // 200 задержка + 550 анимация + 50 запас
+
+      // 4. Обработчик закрытия
+      content.querySelector('.scanner-close').addEventListener('click', () => {
+        clearTimeout(contentTimer);
+
+        // Сжимаем обратно
+        clone.classList.remove('show-content');
+        clone.classList.remove('is-expanded');
+        clone.style.left = rect.left + 'px';
+        clone.style.top = rect.top + 'px';
+        clone.style.width = rect.width + 'px';
+        clone.style.height = rect.height + 'px';
+        backdrop.classList.remove('active');
+
+        // Удаляем всё после анимации
+        setTimeout(() => {
+          addBtn.style.visibility = '';
+          clone.remove();
+          backdrop.remove();
+        }, 600);
+      });
     }
   </script>
 </body>
