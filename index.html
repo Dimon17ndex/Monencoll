@@ -981,23 +981,10 @@
       pointer-events: none;
       z-index: 9999;
     }
-        /* =========================================
+            /* =========================================
        СКАНЕР — РАСТЯГИВАЮЩАЯСЯ КНОПКА
        ========================================= */
-    .scanner-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0);
-      z-index: 998; /* ниже двойника (1000), но выше контента */
-      pointer-events: none;
-      transition: background 0.4s ease;
-    }
-    .scanner-backdrop.active {
-      pointer-events: auto;
-      background: rgba(0, 0, 0, 0.45);
-    }
-
-    .scanner-clone {
+        .scanner-clone {
       position: fixed;
       z-index: 1000;
       background: linear-gradient(180deg, #4a4a4a 0%, #2a2a2a 60%, #1c1c1c 100%);
@@ -1014,11 +1001,6 @@
         border-radius 0.55s cubic-bezier(0.16, 1, 0.3, 1);
       box-shadow: 0 4px 10px rgba(0,0,0,0.2);
       will-change: left, top, width, height, border-radius;
-    }
-
-    .scanner-clone.is-expanded {
-      border-radius: 0;
-      box-shadow: 0 0 40px rgba(0,0,0,0.5);
     }
 
     .scanner-clone svg {
@@ -1038,7 +1020,7 @@
       height: 64px;
     }
 
-    /* Контент внутри раскрытой панели (появляется после растягивания) */
+    /* Контент внутри раскрытой панели */
     .scanner-content {
       position: absolute;
       inset: 0;
@@ -1063,7 +1045,7 @@
       transition-delay: 0.3s;
     }
 
-    /* Иконка в центре — когда контент показан, скрываем её (не нужна) */
+    /* Иконка в центре — когда контент показан, скрываем её */
     .scanner-clone.show-content > svg {
       opacity: 0;
       transition: opacity 0.25s ease;
@@ -1974,29 +1956,43 @@ const password = authPassword.value;
       requestAnimationFrame(frame);
     }
 
-        // --- 8. СКАНЕР ---
+                // --- 8. СКАНЕР ---
     function openScanner() {
       const addBtn = document.querySelector('.add-btn');
       if (!addBtn) return;
       if (document.querySelector('.scanner-clone')) return; // уже открыто
 
       const rect = addBtn.getBoundingClientRect();
+      const appRect = document.querySelector('.app').getBoundingClientRect();
 
-      // 1. Создаём двойник
+            const MARGIN = 24;
+
+      // Якорь = правый верхний угол кнопки — он неподвижен во время анимации.
+      // Правый край клона всегда = rect.right, верхний край всегда = rect.top.
+      // Анимируются только left, width, height.
+      const anchorRight = rect.right;
+      const anchorTop   = rect.top;
+
+      // Финальный прямоугольник: упирается в отступы .app по левому и нижнему краю,
+      // а справа/сверху фиксируется на кнопке.
+      const targetLeft   = appRect.left + MARGIN;
+      const targetWidth  = anchorRight - targetLeft;              // правый край = rect.right
+      const targetHeight = appRect.bottom - MARGIN - anchorTop;   // низ = appRect.bottom - MARGIN
+
+      // Старт = позиция кнопки как есть
+      const startLeft   = rect.left;
+      const startTop    = rect.top;
+
       const clone = document.createElement('div');
       clone.className = 'scanner-clone';
-      clone.style.left = rect.left + 'px';
-      clone.style.top = rect.top + 'px';
+      clone.style.left = startLeft + 'px';
+      clone.style.top = startTop + 'px';
       clone.style.width = rect.width + 'px';
       clone.style.height = rect.height + 'px';
 
-      // Иконка из оригинальной кнопки
       const originalSvg = addBtn.querySelector('svg');
-      if (originalSvg) {
-        clone.appendChild(originalSvg.cloneNode(true));
-      }
+      if (originalSvg) clone.appendChild(originalSvg.cloneNode(true));
 
-      // Контент будущей панели
       const content = document.createElement('div');
       content.className = 'scanner-content';
       content.innerHTML = `
@@ -2010,49 +2006,64 @@ const password = authPassword.value;
       `;
       clone.appendChild(content);
 
-      // Бэкдроп (затемнение)
-      const backdrop = document.createElement('div');
-      backdrop.className = 'scanner-backdrop';
-
-      document.body.appendChild(backdrop);
       document.body.appendChild(clone);
 
-      // Оригинал скрываем, чтобы не мешал
-      addBtn.style.visibility = 'hidden';
+            // ─────────────────────────────────────────────
+      // 2. Прячем интерфейс — ТАК ЖЕ, как при открытии профиля
+      // ─────────────────────────────────────────────
+      // mainScreen содержит и collectionRow, и add-btn.
+      // Гасим его целиком — оба исчезнут одновременно, как в профиле.
+      mainScreen.style.opacity = '0';
+      mainScreen.style.pointerEvents = 'none';
 
-      // 2. Через 200 мс — растягиваем до полного экрана
-      setTimeout(() => {
-        clone.style.left = '0px';
-        clone.style.top = '0px';
-        clone.style.width = '100vw';
-        clone.style.height = '100vh';
+      // Нижняя панель уезжает вниз
+      sheet.classList.add('hidden');
+
+      // Фото (банки Monster) уезжает вниз
+      photoLayer.classList.add('hidden');
+
+      // Шапка остаётся (в профиле тоже остаётся).
+      // Если хочешь, чтобы шапка тоже потускнела — раскомментируй:
+      // document.querySelector('.header').style.opacity = '0.3';
+
+      // 3. Через 200 мс — растягиваем двойник в прямоугольник
+            setTimeout(() => {
+        clone.style.left = targetLeft + 'px';
+        // top НЕ меняем — верхняя граница = верх кнопки
+        clone.style.width = targetWidth + 'px';
+        clone.style.height = targetHeight + 'px';
         clone.classList.add('is-expanded');
-        backdrop.classList.add('active');
       }, 200);
 
-      // 3. После растягивания — показываем контент
+      // 4. Показываем контент после растягивания
       const contentTimer = setTimeout(() => {
         clone.classList.add('show-content');
-      }, 200 + 600); // 200 задержка + 550 анимация + 50 запас
+      }, 200 + 600);
 
-      // 4. Обработчик закрытия
+      // 5. Закрытие — сцена разворачивается обратно
       content.querySelector('.scanner-close').addEventListener('click', () => {
         clearTimeout(contentTimer);
 
-        // Сжимаем обратно
-        clone.classList.remove('show-content');
+                // Сжимаем двойник обратно к правому верхнему углу (обратная анимация)
+                clone.classList.remove('show-content');
         clone.classList.remove('is-expanded');
-        clone.style.left = rect.left + 'px';
-        clone.style.top = rect.top + 'px';
+        clone.style.left = startLeft + 'px';
+        // top не менялся — возвращать не нужно
         clone.style.width = rect.width + 'px';
         clone.style.height = rect.height + 'px';
-        backdrop.classList.remove('active');
 
-        // Удаляем всё после анимации
+                // Возвращаем интерфейс — ТАК ЖЕ, как при закрытии профиля
         setTimeout(() => {
-          addBtn.style.visibility = '';
+          sheet.classList.remove('hidden');
+          photoLayer.classList.remove('hidden');
+
+          mainScreen.style.opacity = '1';
+          mainScreen.style.pointerEvents = 'auto';
+        }, 150);
+
+        // Удаляем клон после завершения сжатия
+        setTimeout(() => {
           clone.remove();
-          backdrop.remove();
         }, 600);
       });
     }
