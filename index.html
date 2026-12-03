@@ -455,7 +455,7 @@
     }
     .bottom-sheet.open {
   height: 100dvh;
-  overflow-y: auto;
+  overflow: hidden;
   scrollbar-width: none;
   -ms-overflow-style: none;
   cursor: default;
@@ -605,11 +605,23 @@
       pointer-events: none;
       visibility: hidden;
       transition: opacity 0.4s ease, visibility 0.4s ease;
+
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
     }
+
+    .platform-profile::-webkit-scrollbar {
+    display: none;
+}
+
     .platform-profile.active {
       opacity: 1;
       pointer-events: auto;
       visibility: visible;
+
+      scrollbar-width: none;
+      -ms-overflow-style: none;
     }
 
     .profile-avatar {
@@ -835,6 +847,81 @@
     }
 
 
+    /* --- ПАНЕЛЬ БУДУЩИХ ВКЛАДОК ПРОФИЛЯ --- */
+    .profile-tab-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: calc(100% + 50px);
+  margin: 8px -25px 22px;
+  padding: 0;
+
+  overflow: visible;
+  max-height: none;
+
+  border: 0;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
+
+  flex: 0 0 auto;
+  min-height: auto;
+}
+
+    .profile-tab-button {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      min-height: 50px;
+      padding: 14px 16px;
+      border: 0;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 0;
+      background: transparent;
+      color: #242424;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s ease-out, padding-left 0.2s ease;
+    }
+
+    /* ПК: выделение при наведении */
+@media (hover: hover) and (pointer: fine) {
+  .profile-tab-button:hover {
+    transition: background 0.04s linear;
+    background: rgba(0, 0, 0, 0.12);
+  }
+}
+  .profile-tab-button:active {
+    background: rgba(0, 0, 0, 0.07);
+  }
+}
+
+/* Телефон: выделение при удержании */
+@media (hover: none) and (pointer: coarse) {
+  .profile-tab-button:active {
+    background: rgba(0, 0, 0, 0.07);
+  }
+}
+
+    .profile-tab-button:last-child {
+      border-bottom: 0;
+    }
+
+    .profile-tab-button:active {
+  background: rgba(0, 0, 0, 0.05);
+  padding-left: 12px;
+}
+
+.profile-tab-button:first-child {
+  border-radius: 16px 16px 0 0;
+}
+
+.profile-tab-button:last-child {
+  border-radius: 0 0 16px 16px;
+}
     /* --- АВТОРИЗАЦИЯ SUPABASE --- */
     .auth-panel {
       width: 100%;
@@ -937,9 +1024,10 @@
 
     /* Кнопка выхода: пошире по бокам + плавное появление/исчезновение */
     #authLogout {
-      display: block;
-      width: calc(100% + 40px);
-      margin-left: -20px;
+  display: block;
+  width: calc(100% + 40px);
+  margin-left: -20px;
+  margin-top: 150px;
       opacity: 0;
       transform: translateY(10px);
       transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
@@ -1209,6 +1297,15 @@
     </div>
     <div id="authLoggedIn" hidden>
   <h2 id="authUserNick">Ваш профиль</h2>
+
+  <div class="profile-tab-buttons" aria-label="Вкладки профиля">
+    <button class="profile-tab-button" type="button" data-profile-tab="1">Общие настройки</button>
+    <button class="profile-tab-button" type="button" data-profile-tab="2">Уведомления</button>
+    <button class="profile-tab-button" type="button" data-profile-tab="3">Внутренняя валюта</button>
+    <button class="profile-tab-button" type="button" data-profile-tab="4">Персонализация</button>
+    <button class="profile-tab-button" type="button" data-profile-tab="5">Настройки аккаунта</button>
+  </div>
+
   <button class="auth-submit" id="authLogout" type="button">
   <span class="btn-label">Выйти из аккаунта</span>
   <span class="btn-spinner" aria-hidden="true"></span>
@@ -1480,11 +1577,11 @@ lightningSound.preload = 'auto';
 lightningSound.load();
 
     function closeProfile() {
-      if (!isProfileOpen) return;
-      isProfileOpen = false;
+  if (!isProfileOpen) return;
+  isProfileOpen = false;
 
-      platformProfile.classList.remove('active');
-      accountBtn.classList.remove('is-back');
+  platformProfile.classList.remove('active');
+  accountBtn.classList.remove('is-back');
 
       if (!currentSession?.user) {
         guestAuthMount.appendChild(authPanel);
@@ -1504,6 +1601,10 @@ lightningSound.load();
         mainScreen.style.opacity = '1';
         mainScreen.style.pointerEvents = 'auto';
       }, 150);
+
+      setTimeout(() => {
+  platformProfile.scrollTop = 0;
+}, 450);
     }
 
     accountBtn.addEventListener('click', () => {
