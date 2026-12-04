@@ -590,7 +590,7 @@
        ========================================= */
     .platform-profile {
       position: absolute;
-      top: 78px;
+      top: 50px;
       left: 0;
       right: 0;
       bottom: 0;
@@ -947,6 +947,192 @@
 .profile-tab-button:last-child {
   border-radius: 0 0 16px 16px;
 }
+
+    /* --- ВНУТРЕННИЕ СТРАНИЦЫ ПРОФИЛЯ --- */
+    .profile-subpages {
+      position: relative;
+      width: 100%;
+      max-width: 330px;
+      padding: 0 20px 30px;
+      flex: 0 0 auto;
+    }
+
+    .profile-subpage {
+      width: 100%;
+      opacity: 0;
+      transform: translateX(14px);
+      transition: opacity 0.28s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .profile-subpage.active {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .profile-subpage[hidden] {
+      display: none;
+    }
+
+    .profile-subpage-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0 0 22px;
+    }
+
+    .profile-subpage-back {
+      width: 36px;
+      height: 36px;
+      flex: 0 0 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 11px;
+      background: rgba(0, 0, 0, 0.06);
+      color: #222;
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.18s ease;
+    }
+
+    .profile-subpage-back:active {
+      transform: scale(0.94);
+      background: rgba(0, 0, 0, 0.11);
+    }
+
+    .profile-subpage-back svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+
+    .profile-subpage-title {
+      margin: 0 !important;
+      font-family: 'Unbounded', Arial, sans-serif;
+      font-size: 17px !important;
+      line-height: 1.35;
+      font-weight: 500 !important;
+      color: #171717 !important;
+      text-align: left !important;
+    }
+
+    .profile-subpage-description {
+      margin: 0 !important;
+      max-width: none !important;
+      color: #777 !important;
+      font-size: 13px !important;
+      line-height: 1.55 !important;
+      text-align: left !important;
+    }
+
+    #authLoggedIn.has-subpage > #authUserNick,
+    #authLoggedIn.has-subpage > .profile-tab-buttons,
+    #authLoggedIn.has-subpage > #authLogout,
+    #authLoggedIn.has-subpage > #authAccountMessage {
+      display: none;
+    }
+
+    .platform-profile.has-subpage .profile-avatar {
+      display: none;
+    }
+
+    .profile-setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      width: 100%;
+      padding: 16px;
+      border-radius: 15px;
+      background: #ffffff;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+    }
+
+    /* В персонализации плашка и пояснение шире основного текстового блока */
+    .profile-subpage[data-subpage="4"] .profile-setting-row,
+    .profile-subpage[data-subpage="4"] .profile-setting-note {
+      width: calc(100% + 80px);
+      margin-left: -40px;
+    }
+
+    .profile-setting-copy {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .profile-setting-name {
+      color: #222;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .profile-setting-hint {
+      color: #777;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .profile-setting-switch {
+      position: relative;
+      display: inline-flex;
+      width: 48px;
+      height: 28px;
+      flex: 0 0 48px;
+      cursor: pointer;
+    }
+
+    .profile-setting-switch input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+    }
+
+    .profile-setting-slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      background: #d5d5d5;
+      transition: background 0.22s ease;
+    }
+
+    .profile-setting-slider::before {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+      transition: transform 0.22s cubic-bezier(.16, 1, .3, 1);
+    }
+
+    .profile-setting-switch input:checked + .profile-setting-slider {
+      background: #242424;
+    }
+
+    .profile-setting-switch input:checked + .profile-setting-slider::before {
+      transform: translateX(20px);
+    }
+
+    .profile-setting-switch input:focus-visible + .profile-setting-slider {
+      outline: 2px solid #777;
+      outline-offset: 3px;
+    }
+
+    .profile-setting-note {
+      margin-top: 12px;
+      color: #888;
+      font-size: 11px;
+      line-height: 1.45;
+      text-align: left;
+    }
+
     /* --- АВТОРИЗАЦИЯ SUPABASE --- */
     .auth-panel {
       width: 100%;
@@ -1402,8 +1588,70 @@
 </svg>
     Настройки аккаунта
   </button>
-
+  
 </div>
+
+  <div class="profile-subpages" id="profileSubpages">
+    <section class="profile-subpage" data-subpage="1" hidden>
+      <div class="profile-subpage-header">
+        <button class="profile-subpage-back" type="button" aria-label="Назад к профилю">
+          <svg viewBox="0 0 24 24"><path d="M15.4 5.6 9 12l6.4 6.4L14 19.8 6.2 12 14 4.2z"/></svg>
+        </button>
+        <h3 class="profile-subpage-title">Общие настройки</h3>
+      </div>
+      <p class="profile-subpage-description">Здесь будут собраны основные настройки приложения Monencoll.</p>
+    </section>
+
+    <section class="profile-subpage" data-subpage="2" hidden>
+      <div class="profile-subpage-header">
+        <button class="profile-subpage-back" type="button" aria-label="Назад к профилю">
+          <svg viewBox="0 0 24 24"><path d="M15.4 5.6 9 12l6.4 6.4L14 19.8 6.2 12 14 4.2z"/></svg>
+        </button>
+        <h3 class="profile-subpage-title">Уведомления</h3>
+      </div>
+      <p class="profile-subpage-description">Здесь появятся настройки уведомлений и оповещений.</p>
+    </section>
+
+    <section class="profile-subpage" data-subpage="3" hidden>
+      <div class="profile-subpage-header">
+        <button class="profile-subpage-back" type="button" aria-label="Назад к профилю">
+          <svg viewBox="0 0 24 24"><path d="M15.4 5.6 9 12l6.4 6.4L14 19.8 6.2 12 14 4.2z"/></svg>
+        </button>
+        <h3 class="profile-subpage-title">Внутренняя валюта</h3>
+      </div>
+      <p class="profile-subpage-description">Здесь будет отображаться баланс и история внутренней валюты.</p>
+    </section>
+
+    <section class="profile-subpage" data-subpage="4" hidden>
+      <div class="profile-subpage-header">
+        <button class="profile-subpage-back" type="button" aria-label="Назад к профилю">
+          <svg viewBox="0 0 24 24"><path d="M15.4 5.6 9 12l6.4 6.4L14 19.8 6.2 12 14 4.2z"/></svg>
+        </button>
+        <h3 class="profile-subpage-title">Персонализация</h3>
+      </div>
+      <div class="profile-setting-row">
+        <div class="profile-setting-copy">
+          <span class="profile-setting-name">Эффект молнии</span>
+          <span class="profile-setting-hint">Анимация, искры и звук при открытии профиля</span>
+        </div>
+        <label class="profile-setting-switch" for="profileEffectsToggle">
+          <input type="checkbox" id="profileEffectsToggle" checked />
+          <span class="profile-setting-slider" aria-hidden="true"></span>
+        </label>
+      </div>
+      <p class="profile-setting-note">По умолчанию эффект включён. Настройка сохраняется для вашего аккаунта.</p>
+    </section>
+
+    <section class="profile-subpage" data-subpage="5" hidden>
+      <div class="profile-subpage-header">
+        <button class="profile-subpage-back" type="button" aria-label="Назад к профилю">
+          <svg viewBox="0 0 24 24"><path d="M15.4 5.6 9 12l6.4 6.4L14 19.8 6.2 12 14 4.2z"/></svg>
+        </button>
+        <h3 class="profile-subpage-title">Настройки аккаунта</h3>
+      </div>
+      <p class="profile-subpage-description">Здесь появятся настройки вашего аккаунта Monencoll.</p>
+    </section>
+  </div>
 
   <button class="auth-submit" id="authLogout" type="button">
   <span class="btn-label">Выйти из аккаунта</span>
@@ -1518,6 +1766,31 @@
     const photoContainer = document.querySelector('.photo-container');
 
     let isProfileOpen = false;
+    let profileEffectsEnabled = true;
+    let profilePreferencesLoadedFor = null;
+    let profileEffectTimer = null;
+    let profileVibrationTimer = null;
+
+    function stopProfileEffects() {
+      clearTimeout(profileEffectTimer);
+      clearTimeout(profileVibrationTimer);
+      profileEffectTimer = null;
+      profileVibrationTimer = null;
+
+      const avatar = document.querySelector('.profile-avatar');
+      avatar?.classList.remove('lightning-hit');
+
+      const sparkContainer = avatar?.querySelector('.spark-container');
+      if (sparkContainer) sparkContainer.innerHTML = '';
+
+      const sound = document.getElementById('lightningSound');
+      if (sound) {
+        sound.pause();
+        sound.currentTime = 0;
+      }
+
+      if (navigator.vibrate) navigator.vibrate(0);
+    }
 
 function lightningVibration() {
   if (!('vibrate' in navigator)) return;
@@ -1536,7 +1809,8 @@ function lightningVibration() {
       if (isProfileOpen || !currentSession?.user) return;
       isProfileOpen = true;
 
-setTimeout(() => {
+if (profileEffectsEnabled) profileEffectTimer = setTimeout(() => {
+  profileEffectTimer = null;
   const avatar = document.querySelector('.profile-avatar');
 
   avatar.classList.remove('lightning-hit');
@@ -1552,7 +1826,8 @@ lightningSound.volume = 0.35;
 
 lightningSound.play().catch(() => {});
 
-setTimeout(() => {
+profileVibrationTimer = setTimeout(() => {
+  profileVibrationTimer = null;
   lightningVibration();
 }, 220);
 
@@ -1679,6 +1954,7 @@ lightningSound.load();
   if (!isProfileOpen) return;
   isProfileOpen = false;
 
+  closeProfileSubpage();
   platformProfile.classList.remove('active');
   accountBtn.classList.remove('is-back');
 
@@ -1790,6 +2066,104 @@ if ('serviceWorker' in navigator) {
       SUPABASE_PUBLISHABLE_KEY
     );
 
+    // --- ПЕРСОНАЛИЗАЦИЯ: эффект молнии в профиле ---
+    const profileEffectsToggle = document.getElementById('profileEffectsToggle');
+    const PROFILE_PREFS_STORAGE_KEY = 'monencoll_profile_preferences_';
+
+    function applyProfileEffectsPreference(enabled) {
+      profileEffectsEnabled = enabled !== false;
+
+      if (profileEffectsToggle) {
+        profileEffectsToggle.checked = profileEffectsEnabled;
+      }
+
+      if (!profileEffectsEnabled) {
+        const avatar = document.querySelector('.profile-avatar');
+        const sound = document.getElementById('lightningSound');
+
+        avatar?.classList.remove('lightning-hit');
+        const sparks = avatar?.querySelector('.spark-container');
+        if (sparks) sparks.innerHTML = '';
+
+        if (sound) {
+          sound.pause();
+          sound.currentTime = 0;
+        }
+
+        if (navigator.vibrate) navigator.vibrate(0);
+      }
+    }
+
+    async function loadProfilePreferences(user) {
+      if (!user?.id || profilePreferencesLoadedFor === user.id) return;
+      profilePreferencesLoadedFor = user.id;
+
+      const storageKey = PROFILE_PREFS_STORAGE_KEY + user.id;
+
+      // Сначала применяем локальное значение — без ожидания сети.
+      try {
+        const cached = JSON.parse(localStorage.getItem(storageKey) || 'null');
+        applyProfileEffectsPreference(
+          typeof cached?.profileEffectsEnabled === 'boolean'
+            ? cached.profileEffectsEnabled
+            : true
+        );
+      } catch {
+        applyProfileEffectsPreference(true);
+      }
+
+      // Затем получаем синхронизированное значение аккаунта из Supabase.
+      const { data, error } = await supabaseClient
+        .from('user_preferences')
+        .select('profile_effects_enabled')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (currentSession?.user?.id !== user.id) return;
+
+      if (error) {
+        console.warn('Не удалось загрузить настройки профиля:', error.message);
+        return;
+      }
+
+      if (typeof data?.profile_effects_enabled === 'boolean') {
+        applyProfileEffectsPreference(data.profile_effects_enabled);
+        localStorage.setItem(storageKey, JSON.stringify({
+          profileEffectsEnabled: data.profile_effects_enabled
+        }));
+      }
+    }
+
+    async function saveProfileEffectsPreference(enabled) {
+      applyProfileEffectsPreference(enabled);
+
+      const userId = currentSession?.user?.id;
+      if (!userId) return;
+
+      const storageKey = PROFILE_PREFS_STORAGE_KEY + userId;
+      const preferences = { profileEffectsEnabled: enabled };
+
+      // Локальное сохранение происходит сразу, даже без интернета.
+      localStorage.setItem(storageKey, JSON.stringify(preferences));
+
+      // Supabase синхронизирует настройку между устройствами.
+      const { error } = await supabaseClient
+        .from('user_preferences')
+        .upsert({
+          user_id: userId,
+          profile_effects_enabled: enabled,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'user_id' });
+
+      if (error) {
+        console.warn('Не удалось синхронизировать настройку:', error.message);
+      }
+    }
+
+    profileEffectsToggle?.addEventListener('change', () => {
+      saveProfileEffectsPreference(profileEffectsToggle.checked);
+    });
+
     const authForm = document.getElementById('authForm');
     const authTitle = document.getElementById('authTitle');
     const authDescription = document.getElementById('authDescription');
@@ -1810,6 +2184,58 @@ if ('serviceWorker' in navigator) {
     let isSignUpMode = false;
     let currentSession = null;
     let guestAuthTimer = null;
+
+    // --- НАВИГАЦИЯ ПО СТРАНИЦАМ ПРОФИЛЯ ---
+    const profileSubpages = document.getElementById('profileSubpages');
+    const profileTabButtons = document.querySelector('.profile-tab-buttons');
+    const profilePages = [...document.querySelectorAll('.profile-subpage')];
+
+    function closeProfileSubpage() {
+      profilePages.forEach(page => {
+        page.classList.remove('active');
+        page.hidden = true;
+      });
+      authLoggedIn.classList.remove('has-subpage');
+      platformProfile.classList.remove('has-subpage');
+      platformProfile.scrollTop = 0;
+    }
+
+    function openProfileSubpage(tabNumber) {
+      const targetPage = profilePages.find(page => page.dataset.subpage === String(tabNumber));
+      if (!targetPage) return;
+
+      // Полностью останавливаем эффект аватара при переходе во внутреннюю страницу.
+      // При возврате в профиль анимация не запускается повторно.
+      stopProfileEffects();
+
+      profilePages.forEach(page => {
+        page.classList.remove('active');
+        page.hidden = true;
+      });
+
+      authLoggedIn.classList.add('has-subpage');
+      platformProfile.classList.add('has-subpage');
+      targetPage.hidden = false;
+      platformProfile.scrollTop = 0;
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => targetPage.classList.add('active'));
+      });
+    }
+
+    if (profileTabButtons) {
+      profileTabButtons.addEventListener('click', event => {
+        const button = event.target.closest('[data-profile-tab]');
+        if (!button) return;
+        openProfileSubpage(button.dataset.profileTab);
+      });
+    }
+
+    profileSubpages.addEventListener('click', event => {
+      if (event.target.closest('.profile-subpage-back')) {
+        closeProfileSubpage();
+      }
+    });
 
     function clearGuestIntroTimers() {
       guestIntroTimers.forEach(timer => clearTimeout(timer));
@@ -2039,6 +2465,14 @@ const password = authPassword.value;
     function renderAuthState(session) {
       currentSession = session || null;
       const user = currentSession?.user;
+
+      if (user) {
+        loadProfilePreferences(user);
+      } else {
+        profilePreferencesLoadedFor = null;
+        applyProfileEffectsPreference(true);
+      }
+
       authLoggedOut.hidden = Boolean(user);
       authLoggedIn.hidden = !user;
 
