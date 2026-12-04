@@ -1048,12 +1048,32 @@
       box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
     }
 
-    /* В персонализации плашка и пояснение шире основного текстового блока */
-    .profile-subpage[data-subpage="4"] .profile-setting-row,
-    .profile-subpage[data-subpage="4"] .profile-setting-note {
-      width: calc(100% + 80px);
-      margin-left: -40px;
-    }
+    /* Ширина плашки */
+.profile-subpage[data-subpage="4"] .profile-setting-row {
+  width: calc(100% + 80px);
+  margin-left: -40px;
+}
+
+/* Ширина и выравнивание пояснения */
+.profile-subpage[data-subpage="4"] .profile-setting-note {
+  width: calc(100% + 80px);
+  margin-left: -20px;
+  font-size: 12px;
+  text-align: left;
+}
+
+/* Заголовок настройки */
+.profile-subpage[data-subpage="4"] .profile-setting-name {
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+}
+
+/* Поясняющий текст */
+.profile-subpage[data-subpage="4"] .profile-setting-hint {
+  font-size: 12px;
+  text-align: left;
+}
 
     .profile-setting-copy {
       display: flex;
