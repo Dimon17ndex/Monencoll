@@ -887,36 +887,6 @@
       transition: background 0.15s ease-out, padding-left 0.2s ease;
     }
 
-
-/* Иконки вкладок профиля */
-.profile-tab-icon {
-  width: 20px;
-  height: 20px;
-  margin-right: 12px;
-  flex-shrink: 0;
-  display: block;
-
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-
-  transform: translateY(-0.5px);
-
-  transition:
-    transform 0.25s cubic-bezier(.16, 1, .3, 1),
-    stroke 0.25s ease;
-}
-
-/* Эффект при наведении на вкладку */
-@media (hover: hover) and (pointer: fine) {
-  .profile-tab-button:hover .profile-tab-icon {
-  transform: translateY(-0.5px) scale(1.12);
-  stroke: #000000;
-  fill: #000000;
-}
-
     /* ПК: выделение при наведении */
 @media (hover: hover) and (pointer: fine) {
   .profile-tab-button:hover {
@@ -924,9 +894,10 @@
     background: rgba(0, 0, 0, 0.12);
   }
 }
-    .profile-tab-button:active {
+  .profile-tab-button:active {
     background: rgba(0, 0, 0, 0.07);
   }
+}
 
 /* Телефон: выделение при удержании */
 @media (hover: none) and (pointer: coarse) {
@@ -1328,86 +1299,12 @@
   <h2 id="authUserNick">Ваш профиль</h2>
 
   <div class="profile-tab-buttons" aria-label="Вкладки профиля">
-
-  <!-- Общие настройки — шестерёнка -->
-  <button class="profile-tab-button" type="button" data-profile-tab="1">
-    <svg class="profile-tab-icon settings-icon" viewBox="0 0 24 24">
-  <path fill-rule="evenodd" clip-rule="evenodd" d="
-    M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z
-    M19.4 15
-    a1.65 1.65 0 0 0 .33 1.82
-    l.06.06
-    a2 2 0 1 1-2.83 2.83
-    l-.06-.06
-    a1.65 1.65 0 0 0-1.82-.33
-    1.65 1.65 0 0 0-1 1.51V21
-    a2 2 0 1 1-4 0v-.09
-    a1.65 1.65 0 0 0-1-1.51
-    1.65 1.65 0 0 0-1.82.33
-    l-.06.06
-    a2 2 0 1 1-2.83-2.83
-    l.06-.06
-    A1.65 1.65 0 0 0 4.4 15
-    a1.65 1.65 0 0 0-1.51-1H2.8
-    a2 2 0 1 1 0-4h.09
-    a1.65 1.65 0 0 0 1.51-1
-    1.65 1.65 0 0 0-.33-1.82
-    l-.06-.06
-    a2 2 0 1 1 2.83-2.83
-    l.06.06
-    a1.65 1.65 0 0 0 1.82.33
-    h.09a1.65 1.65 0 0 0 1-1.51V3
-    a2 2 0 1 1 4 0v.09
-    a1.65 1.65 0 0 0 1 1.51
-    1.65 1.65 0 0 0 1.82-.33
-    l.06-.06
-    a2 2 0 1 1 2.83 2.83
-    l-.06.06
-    a1.65 1.65 0 0 0-.33 1.82v.09
-    a1.65 1.65 0 0 0 1.51 1H21
-    a2 2 0 1 1 0 4h-.09
-    a1.65 1.65 0 0 0-1.51 1Z"/>
-</svg>
-    Общие настройки
-  </button>
-
-  <!-- Уведомления — колокольчик -->
-  <button class="profile-tab-button" type="button" data-profile-tab="2">
-    <svg class="profile-tab-icon" viewBox="0 0 24 24">
-  <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/>
-  <path d="M9.5 21h5"/>
-</svg>
-    Уведомления
-  </button>
-
-  <!-- Внутренняя валюта — молния -->
-  <button class="profile-tab-button" type="button" data-profile-tab="3">
-    <svg class="profile-tab-icon" viewBox="0 0 24 24">
-  <path d="M13.5 2.5 5 13h6l-1 8.5L19 10h-6l.5-7.5Z"/>
-</svg>
-    Внутренняя валюта
-  </button>
-
-  <!-- Персонализация — кисточка -->
-  <button class="profile-tab-button" type="button" data-profile-tab="4">
-    <svg class="profile-tab-icon" viewBox="0 0 24 24">
-  <path d="m14.5 5.5 4 4"/>
-  <path d="m3 21 5.5-1.2L20 8.3a2.8 2.8 0 0 0-4-4L4.5 15.8 3 21Z"/>
-  <path d="M3 21c1.5-2 3.5-2.2 5.5-1.2"/>
-</svg>
-    Персонализация
-  </button>
-
-  <!-- Настройки аккаунта — пользователь -->
-  <button class="profile-tab-button" type="button" data-profile-tab="5">
-    <svg class="profile-tab-icon" viewBox="0 0 24 24">
-  <circle cx="12" cy="8" r="4"/>
-  <path d="M4 21a8 8 0 0 1 16 0Z"/>
-</svg>
-    Настройки аккаунта
-  </button>
-
-</div>
+    <button class="profile-tab-button" type="button" data-profile-tab="1">Общие настройки</button>
+    <button class="profile-tab-button" type="button" data-profile-tab="2">Уведомления</button>
+    <button class="profile-tab-button" type="button" data-profile-tab="3">Внутренняя валюта</button>
+    <button class="profile-tab-button" type="button" data-profile-tab="4">Персонализация</button>
+    <button class="profile-tab-button" type="button" data-profile-tab="5">Настройки аккаунта</button>
+  </div>
 
   <button class="auth-submit" id="authLogout" type="button">
   <span class="btn-label">Выйти из аккаунта</span>
@@ -2344,4 +2241,4 @@ const password = authPassword.value;
     }
   </script>
 </body>
-</html>
+  </html>
