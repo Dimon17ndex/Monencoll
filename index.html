@@ -939,11 +939,6 @@
       border-bottom: 0;
     }
 
-    .profile-tab-button:active {
-  background: rgba(0, 0, 0, 0.05);
-  padding-left: 12px;
-}
-
 .profile-tab-button:first-child {
   border-radius: 16px 16px 0 0;
 }
@@ -1056,7 +1051,7 @@
   display: block;
   width: calc(100% + 40px);
   margin-left: -20px;
-  margin-top: 150px;
+  margin-top: 200px;
       opacity: 0;
       transform: translateY(10px);
       transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
@@ -1758,13 +1753,6 @@ lightningSound.load();
       overlay.classList.remove('active');
     });
 
-    // --- 4. ОТКЛЮЧЕНИЕ МЕНЮ ДЛЯ ФОТО ---
-    const photoImg = document.querySelector('.photo-container img');
-    if (photoImg) {
-      photoImg.addEventListener('contextmenu', (e) => e.preventDefault());
-      photoImg.addEventListener('dragstart', (e) => e.preventDefault());
-    }
-
     // --- 5. SERVICE WORKER ---
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -1866,7 +1854,7 @@ function animateChars(el, baseDelay = 0, step = 28) {
 
 function startGuestIntro() {
   clearGuestIntroTimers();
-  guestMessage.classList.remove('stage-1', 'stage-2', 'stage-3', 'stage-4');
+  guestMessage.classList.remove('stage-1', 'stage-2', 'stage-3', 'stage-4', 'stage-5');
 
   const lineIds = ['guestOuch', 'guestHello', 'guestUnknown', 'guestInvite'];
   lineIds.forEach(id => {
@@ -1877,7 +1865,7 @@ function startGuestIntro() {
   });
 
   const dots = document.getElementById('typingDots');
-  dots.classList.remove('visible');
+  dots.classList.remove('visible', 'final');
 
   const showDots = () => dots.classList.add('visible');
   const hideDots = () => dots.classList.remove('visible');
@@ -2059,11 +2047,17 @@ const password = authPassword.value;
             } else {
         collectionRow.classList.remove('is-visible');
         guestScreen.hidden = false;
+
+        if (isProfileOpen) {
+          platformProfile.classList.remove('active');
+          accountBtn.classList.remove('is-back');
+          isProfileOpen = false;
+        }
+
         if (!isProfileOpen) guestAuthMount.appendChild(authPanel);
         setAuthMode(false);
         guestAuthMount.classList.remove('visible');
         requestAnimationFrame(() => {
-          guestScreen.classList.add('active');
           startGuestIntro();
         });
       }
