@@ -3284,6 +3284,16 @@ if (capabilities?.zoom) {
   }
 }
 
+const cameras = (await navigator.mediaDevices.enumerateDevices())
+  .filter(device => device.kind === 'videoinput');
+
+alert(
+  'Камеры устройства:\n\n' +
+  cameras.map((camera, index) =>
+    `${index + 1}. ${camera.label || 'Без названия'}`
+  ).join('\n')
+);
+
 video.srcObject = scannerStream;
 await video.play();
 
