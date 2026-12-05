@@ -3269,35 +3269,13 @@ const password = authPassword.value;
 
     tempStream.getTracks().forEach(track => track.stop());
 
-    // Получаем список камер
-    const cameras = (await navigator.mediaDevices.enumerateDevices())
-      .filter(device => device.kind === 'videoinput');
-
-    console.log('Доступные камеры:', cameras);
-
-    // Выводим названия камер для диагностики
-    alert(
-      'Найденные камеры:\n\n' +
-      cameras.map((camera, index) =>
-        `${index + 1}. ${camera.label || 'Без названия'}`
-      ).join('\n')
-    );
-
-    // Пока используем заднюю камеру
-    const backCameras = cameras.filter(camera =>
-  /back/i.test(camera.label)
-);
-
-const backCamera = backCameras.find(camera =>
-  /camera 2/i.test(camera.label)
-) || backCameras[0];
-
     scannerStream = await navigator.mediaDevices.getUserMedia({
-      video: backCamera
-        ? { deviceId: { exact: backCamera.deviceId } }
-        : { facingMode: { ideal: 'environment' } },
-      audio: false
-    });
+  video: {
+    facingMode: { ideal: 'environment' },
+    zoom: { ideal: 1 }
+  },
+  audio: false
+});
 
     video.srcObject = scannerStream;
     await video.play();
@@ -3305,23 +3283,20 @@ const backCamera = backCameras.find(camera =>
     frame.classList.add('is-ready');
 
   } catch (error) {
-    frame.classList.add('has-error');
+  frame.classList.add('has-error');
 
-    placeholder.textContent =
-  'Ошибка: ' + error.name + '\n' + error.message;
+  placeholder.textContent =
+    'Ошибка: ' + error.name + '\n' + error.message;
 
-console.error('Ошибка запуска камеры:', error);
-
-    console.error('Ошибка камеры:', error);
-  }
+  console.error('Ошибка запуска камеры:', error);
 }
 
       function stopScannerCamera() {
-        if (scannerStream) {
-          scannerStream.getTracks().forEach(track => track.stop());
-          scannerStream = null;
-        }
-      }
+  if (scannerStream) {
+    scannerStream.getTracks().forEach(track => track.stop());
+    scannerStream = null;
+  }
+}
 
       // 5. Закрытие — сцена разворачивается обратно
         content.querySelector('.scanner-close').addEventListener('click', () => {
