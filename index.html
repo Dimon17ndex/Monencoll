@@ -1390,9 +1390,9 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      gap: 18px;
-      padding: 40px 24px;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 20px 24px 24px;
       color: #ffffff;
       font-family: 'Unbounded', Arial, sans-serif;
       text-align: center;
@@ -1400,6 +1400,155 @@
       transform: translateY(14px);
       pointer-events: none;
       transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .scanner-content h2 {
+      align-self: flex-start;
+      margin: 7px 52px 0 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .scanner-camera-area {
+      width: min(100%, 280px);
+      flex: 0 0 auto;
+      position: relative;
+      padding-top: 38px;
+      overflow: visible;
+    }
+    .scanner-camera-frame {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      flex: 0 0 auto;
+      position: relative;
+      overflow: hidden;
+      border-radius: 14px;
+      background: #111111;
+      border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 6px 22px rgba(0,0,0,0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .scanner-camera-frame video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+    /* Белая точка и расходящиеся дуги сигнала поверх изображения камеры */
+    .scanner-camera-signal {
+      position: absolute;
+      left: 50%;
+      top: 19px;
+      width: 10px;
+      height: 10px;
+      transform: translate(-50%, -50%);
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+    }
+    .scanner-camera-frame.is-ready .scanner-camera-signal {
+      opacity: 1;
+      animation: scanner-signal-appear 0.35s ease-out both;
+    }
+    .scanner-camera-signal .signal-dot {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 8px rgba(255,255,255,0.9);
+    }
+    .scanner-camera-signal .signal-wave {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 30px;
+      height: 30px;
+      border: 1.8px solid rgba(255,255,255,0.9);
+      border-radius: 50%;
+      transform: translate(-50%, -50%) scale(0.25);
+      opacity: 0;
+      animation: scanner-signal-wave 2s ease-out infinite;
+    }
+    .scanner-camera-signal .signal-wave:nth-child(2) { animation-delay: 0.45s; }
+    .scanner-camera-signal .signal-wave:nth-child(3) { animation-delay: 0.9s; }
+    .scanner-camera-signal .signal-wave:nth-child(4) { animation-delay: 1.35s; }
+    @keyframes scanner-signal-appear {
+      from { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+      to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+    @keyframes scanner-signal-wave {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.25); }
+      12% { opacity: 0.85; }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(4.2); }
+    }
+    .scanner-camera-frame.is-ready .scanner-camera-placeholder,
+    .scanner-camera-frame.is-ready .scanner-loading-dots,
+    .scanner-camera-frame.has-error .scanner-loading-dots {
+      display: none;
+    }
+    .scanner-camera-placeholder {
+      position: absolute;
+      padding: 18px;
+      color: #a9a9a9;
+      text-align: center;
+      font: 13px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    /* Три анимированные точки ожидания — в стиле гостевого экрана */
+    .scanner-loading-dots {
+      position: absolute;
+      left: 50%;
+      top: 19px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 3;
+    }
+    .scanner-loading-dots span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #fff;
+      opacity: 0.35;
+      animation: dot-bounce 1s infinite ease-in-out;
+    }
+    .scanner-loading-dots span:nth-child(2) { animation-delay: 0.15s; }
+    .scanner-loading-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+    .scanner-camera-lock .lock-body {
+      fill: #fff;
+      stroke: #fff;
+      stroke-width: 1.2;
+    }
+    .scanner-camera-lock .lock-shackle,
+    .scanner-camera-lock .lock-shackle-open {
+      fill: none;
+      stroke: #fff;
+      stroke-width: 3.2;
+      stroke-linecap: round;
+      transform-origin: 10px 15px;
+    }
+    .scanner-camera-lock .lock-shackle {
+      opacity: 0;
+    }
+    .scanner-camera-lock .lock-shackle-open {
+      opacity: 1;
+    }
+    .scanner-camera-area:has(.scanner-camera-frame.has-error) .scanner-camera-lock { opacity: 1; }
+    .scanner-camera-area:has(.scanner-camera-frame.is-ready) .scanner-camera-lock { opacity: 0; }
+    .scanner-camera-area:has(.scanner-camera-frame.has-error) .scanner-loading-dots { display: none; }
+    .scanner-content p {
+      font-size: 13px;
+      color: #b0b0b0;
+      line-height: 1.5;
+      max-width: 280px;
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
     }
     .scanner-clone.show-content .scanner-content {
       opacity: 1;
@@ -1447,20 +1596,6 @@
       100% { transform: translateY(0); }      /* и в центр */
     }
 
-    .scanner-content h2 {
-      font-size: 22px;
-      font-weight: 700;
-      margin: 0;
-      letter-spacing: 0.5px;
-    }
-    .scanner-content p {
-      font-size: 14px;
-      color: #b0b0b0;
-      line-height: 1.5;
-      max-width: 280px;
-      margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-    }
      .scanner-close {
       position: absolute;
       top: 20px;
@@ -3044,6 +3179,21 @@ const password = authPassword.value;
           </svg>
         </button>
         <h2>Сканер</h2>
+        <div class="scanner-camera-area">
+          <div class="scanner-camera-signal" aria-hidden="true">
+            <span class="signal-dot"></span>
+            <span class="signal-wave"></span>
+            <span class="signal-wave"></span>
+            <span class="signal-wave"></span>
+            <span class="signal-wave"></span>
+          </div>
+          <div class="scanner-loading-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+
+          <div class="scanner-camera-frame">
+            <video class="scanner-camera-video" autoplay muted playsinline></video>
+            <div class="scanner-camera-placeholder">Камера запустится после предоставления доступа</div>
+          </div>
+        </div>
         <p>Наведите камеру на наклейку Monster Energy, чтобы добавить её в коллекцию.</p>
       `;
       clone.appendChild(content);
@@ -3092,12 +3242,47 @@ const password = authPassword.value;
       //      750 мс старт + 1600 мс цикл = 2350 мс от клика
       const contentTimer = setTimeout(() => {
         clone.classList.add('show-content');
+        startScannerCamera();
       }, 200 + 550 + 1000);
+
+      let scannerStream = null;
+      async function startScannerCamera() {
+        const video = content.querySelector('.scanner-camera-video');
+        const frame = content.querySelector('.scanner-camera-frame');
+        const placeholder = content.querySelector('.scanner-camera-placeholder');
+        if (!navigator.mediaDevices?.getUserMedia) {
+          frame.classList.add('has-error');
+          placeholder.textContent = 'Камера недоступна. Откройте приложение по HTTPS.';
+          return;
+        }
+        try {
+          scannerStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' } },
+            audio: false
+          });
+          video.srcObject = scannerStream;
+          await video.play();
+          frame.classList.add('is-ready');
+        } catch (error) {
+          frame.classList.add('has-error');
+          placeholder.textContent = error?.name === 'NotAllowedError'
+            ? 'Разрешите доступ к камере в настройках браузера.'
+            : 'Не удалось запустить камеру. Проверьте её доступность.';
+        }
+      }
+
+      function stopScannerCamera() {
+        if (scannerStream) {
+          scannerStream.getTracks().forEach(track => track.stop());
+          scannerStream = null;
+        }
+      }
 
       // 5. Закрытие — сцена разворачивается обратно
         content.querySelector('.scanner-close').addEventListener('click', () => {
         clearTimeout(contentTimer);
         clearTimeout(scanStartTimer);
+        stopScannerCamera();
 
         // Сжимаем двойник обратно
         clone.classList.remove('show-content');
