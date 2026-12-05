@@ -58,6 +58,11 @@
       pointer-events: none;
       z-index: 0;
       overflow: hidden;
+      opacity: 1;
+      transition: opacity 0.6s ease;
+    }
+    .bg-lightning.is-hidden {
+      opacity: 0;
     }
     .bg-lightning .bolt {
       position: absolute;
@@ -1075,6 +1080,11 @@
   text-align: left;
 }
 
+/* Отступ между рядами настроек в «Персонализации» */
+.profile-subpage[data-subpage="4"] .profile-setting-row + .profile-setting-row {
+  margin-top: 12px;
+}
+
     .profile-setting-copy {
       display: flex;
       flex: 1;
@@ -1665,6 +1675,18 @@
           <span class="profile-setting-slider" aria-hidden="true"></span>
         </label>
       </div>
+
+      <div class="profile-setting-row">
+        <div class="profile-setting-copy">
+          <span class="profile-setting-name">Молнии на фоне</span>
+          <span class="profile-setting-hint">Летающие молнии на главном экране</span>
+        </div>
+        <label class="profile-setting-switch" for="backgroundLightningToggle">
+          <input type="checkbox" id="backgroundLightningToggle" checked />
+          <span class="profile-setting-slider" aria-hidden="true"></span>
+        </label>
+      </div>
+
       <p class="profile-setting-note">По умолчанию эффект включён.<br>
 Настройка сохраняется для вашего аккаунта.</p>
     </section>
@@ -1775,11 +1797,50 @@
       bolts.push(new Bolt(layer));
     }
 
-    function loop() {
-      for (const b of bolts) b.update();
-      requestAnimationFrame(loop);
+    let boltsAnimationId = null;
+    let backgroundLightningEnabled = true;
+
+    function startBoltsLoop() {
+      if (boltsAnimationId !== null) return;
+      const loop = () => {
+        for (const b of bolts) b.update();
+        boltsAnimationId = requestAnimationFrame(loop);
+      };
+      boltsAnimationId = requestAnimationFrame(loop);
     }
-    loop();
+
+    function stopBoltsLoop() {
+      if (boltsAnimationId !== null) {
+        cancelAnimationFrame(boltsAnimationId);
+        boltsAnimationId = null;
+      }
+    }
+
+    let boltsFadeTimer = null;
+
+    function applyBackgroundLightningPreference(enabled) {
+      backgroundLightningEnabled = enabled !== false;
+      const toggle = document.getElementById('backgroundLightningToggle');
+      if (toggle) toggle.checked = backgroundLightningEnabled;
+
+      clearTimeout(boltsFadeTimer);
+      boltsFadeTimer = null;
+
+      if (backgroundLightningEnabled) {
+        // Слой проявляем сразу, цикл запускаем сразу —
+        // молнии «оживают» под плавно нарастающей прозрачностью.
+        layer.classList.remove('is-hidden');
+        startBoltsLoop();
+      } else {
+        // Сначала плавно гасим, цикл останавливаем ПОСЛЕ затухания,
+        // чтобы не тратить CPU на невидимые молнии.
+        layer.classList.add('is-hidden');
+        boltsFadeTimer = setTimeout(() => {
+          boltsFadeTimer = null;
+          if (!backgroundLightningEnabled) stopBoltsLoop();
+        }, 650); // чуть больше transition (600 мс), чтобы анимация успела завершиться
+      }
+    }
 
     // --- 2. ЛОГИКА ---
     const accountBtn = document.getElementById('accountBtn');
@@ -1795,6 +1856,7 @@
     let isProfileOpen = false;
     let profileEffectsEnabled = true;
     let profilePreferencesLoadedFor = null;
+    let bgLightningPreferencesLoadedFor = null;
     let profileEffectTimer = null;
     let profileVibrationTimer = null;
 
@@ -2096,6 +2158,85 @@ if ('serviceWorker' in navigator) {
     // --- ПЕРСОНАЛИЗАЦИЯ: эффект молнии в профиле ---
     const profileEffectsToggle = document.getElementById('profileEffectsToggle');
     const PROFILE_PREFS_STORAGE_KEY = 'monencoll_profile_preferences_';
+
+    // --- ПЕРСОНАЛИЗАЦИЯ: фоновые молнии ---
+    const backgroundLightningToggle = document.getElementById('backgroundLightningToggle');
+    const BG_LIGHTNING_STORAGE_KEY = 'monencoll_bg_lightning_';
+
+    async function loadBackgroundLightningPreference(user) {
+  if (!user?.id) return;
+  if (bgLightningPreferencesLoadedFor === user.id) return;
+  bgLightningPreferencesLoadedFor = user.id;
+  const storageKey = BG_LIGHTNING_STORAGE_KEY + user.id;
+
+      let hasCachedValue = false;
+      try {
+        const cached = JSON.parse(localStorage.getItem(storageKey) || 'null');
+        if (typeof cached?.backgroundLightningEnabled === 'boolean') {
+          hasCachedValue = true;
+          applyBackgroundLightningPreference(cached.backgroundLightningEnabled);
+        }
+      } catch {}
+
+      // Если кэша нет — НЕ включаем молнии по умолчанию.
+      // Ждём ответа Supabase, чтобы не было мигания.
+      if (!hasCachedValue) {
+        // На всякий случай гасим, если вдруг что-то уже было включено.
+        applyBackgroundLightningPreference(false);
+      }
+
+      const { data, error } = await supabaseClient
+        .from('user_preferences')
+        .select('background_lightning_enabled')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (currentSession?.user?.id !== user.id) return;
+
+      if (error) {
+        console.warn('Не удалось загрузить настройку фона:', error.message);
+        // Не смогли узнать — применяем дефолт (включено), но только теперь.
+        if (!hasCachedValue) applyBackgroundLightningPreference(true);
+        return;
+      }
+
+      if (typeof data?.background_lightning_enabled === 'boolean') {
+        applyBackgroundLightningPreference(data.background_lightning_enabled);
+        localStorage.setItem(storageKey, JSON.stringify({
+          backgroundLightningEnabled: data.background_lightning_enabled
+        }));
+      } else if (!hasCachedValue) {
+        // В БД нет записи — дефолт включено.
+        applyBackgroundLightningPreference(true);
+      }
+    }
+
+    async function saveBackgroundLightningPreference(enabled) {
+      applyBackgroundLightningPreference(enabled);
+
+      const userId = currentSession?.user?.id;
+      if (!userId) return;
+
+      localStorage.setItem(BG_LIGHTNING_STORAGE_KEY + userId, JSON.stringify({
+        backgroundLightningEnabled: enabled
+      }));
+
+      const { error } = await supabaseClient
+        .from('user_preferences')
+        .upsert({
+          user_id: userId,
+          background_lightning_enabled: enabled,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'user_id' });
+
+      if (error) {
+        console.warn('Не удалось синхронизировать настройку фона:', error.message);
+      }
+    }
+
+    backgroundLightningToggle?.addEventListener('change', () => {
+      saveBackgroundLightningPreference(backgroundLightningToggle.checked);
+    });
 
     function applyProfileEffectsPreference(enabled) {
       profileEffectsEnabled = enabled !== false;
@@ -2495,9 +2636,12 @@ const password = authPassword.value;
 
       if (user) {
         loadProfilePreferences(user);
+        loadBackgroundLightningPreference(user);
       } else {
         profilePreferencesLoadedFor = null;
+        bgLightningPreferencesLoadedFor = null;
         applyProfileEffectsPreference(true);
+        applyBackgroundLightningPreference(true);
       }
 
       authLoggedOut.hidden = Boolean(user);
