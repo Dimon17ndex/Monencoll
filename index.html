@@ -3556,54 +3556,83 @@ function scanQrCodeFrame() {
 
   const video = content.querySelector('.scanner-camera-video');
 
-  if (video.readyState === video.HAVE_ENOUGH_DATA) {
-    qrCanvas.width = video.videoWidth;
-    qrCanvas.height = video.videoHeight;
+  if (
+    video &&
+    video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+    video.videoWidth > 0 &&
+    video.videoHeight > 0
+  ) {
+    try {
+      qrCanvas.width = video.videoWidth;
+      qrCanvas.height = video.videoHeight;
 
-    qrContext.drawImage(
-      video,
-      0,
-      0,
-      qrCanvas.width,
-      qrCanvas.height
-    );
+      qrContext.drawImage(
+        video,
+        0,
+        0,
+        qrCanvas.width,
+        qrCanvas.height
+      );
 
-    const imageData = qrContext.getImageData(
-      0,
-      0,
-      qrCanvas.width,
-      qrCanvas.height
-    );
+      const imageData = qrContext.getImageData(
+        0,
+        0,
+        qrCanvas.width,
+        qrCanvas.height
+      );
 
-    const code = jsQR(
-      imageData.data,
-      imageData.width,
-      imageData.height,
-      {
-        inversionAttempts: 'dontInvert'
+      if (typeof jsQR !== 'function') {
+        console.error('Библиотека jsQR не загружена');
+        return;
       }
-    );
 
-    if (code) {
-      qrDetected = true;
+      const code = jsQR(
+        imageData.data,
+        imageData.width,
+        imageData.height,
+        {
+          inversionAttempts: 'attemptBoth'
+        }
+      );
 
-      stopScannerCamera();
+      if (code && code.data) {
+        qrDetected = true;
 
-      content.classList.add('is-result');
+        stopScannerCamera();
 
-      const loader = content.querySelector('.scanner-result-loader');
-      const resultText = content.querySelector('.scanner-result-text');
-      const resultClose = content.querySelector('.scanner-result-close');
+        content.classList.add('is-result');
 
-      resultText.textContent = code.data;
+        const loader = content.querySelector('.scanner-result-loader');
+        const resultText = content.querySelector('.scanner-result-text');
+        const closeButton = content.querySelector('.scanner-result-close');
 
-      qrResultTimer = setTimeout(() => {
-        loader.style.opacity = '0';
-        resultText.classList.add('is-visible');
-        resultClose.classList.add('is-visible');
-      }, 900);
+        if (loader) loader.style.opacity = '1';
 
-      return;
+        if (resultText) {
+          resultText.textContent = code.data;
+          resultText.style.opacity = '0';
+        }
+
+        if (closeButton) {
+          closeButton.style.opacity = '0';
+        }
+
+        qrResultTimer = setTimeout(() => {
+          if (loader) loader.style.opacity = '0';
+
+          if (resultText) {
+            resultText.style.opacity = '1';
+          }
+
+          if (closeButton) {
+            closeButton.style.opacity = '1';
+          }
+        }, 900);
+
+        return;
+      }
+    } catch (error) {
+      console.error('Ошибка распознавания QR-кода:', error);
     }
   }
 
