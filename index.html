@@ -1624,6 +1624,46 @@
       display: block;
       pointer-events: none;
     }
+
+    /* Кнопка фонарика */
+.scanner-flashlight-button {
+  width: 100%;
+  height: 48px;
+  margin-top: 14px;
+
+  border: none;
+  border-radius: 14px;
+
+  background: linear-gradient(135deg, #3a3a3a, #1c1c1c);
+  color: #ffffff;
+
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+
+  transition:
+    opacity 0.45s ease,
+    transform 0.45s cubic-bezier(.16, 1, .3, 1);
+
+  cursor: pointer;
+}
+
+/* Плавное появление */
+.scanner-flashlight-button.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+/* Состояние включённого фонарика */
+.scanner-flashlight-button.is-active {
+  background: linear-gradient(135deg, #ffad42, #ff7a24);
+  color: #ffffff;
+}
   </style>
 </head>
 <body>
@@ -3196,6 +3236,9 @@ const password = authPassword.value;
             <video class="scanner-camera-video" autoplay muted playsinline></video>
             <div class="scanner-camera-placeholder">Камера запустится после предоставления доступа</div>
           </div>
+        <button class="scanner-flashlight-button" type="button">
+  Включить фонарик
+</button>
         </div>
         <p>Наведите камеру на наклейку Monster Energy, чтобы добавить её в коллекцию.</p>
       `;
@@ -3278,9 +3321,47 @@ const password = authPassword.value;
 });
 
     video.srcObject = scannerStream;
-    await video.play();
+await video.play();
 
-    frame.classList.add('is-ready');
+frame.classList.add('is-ready');
+
+// Фонарик
+const flashlightButton = content.querySelector('.scanner-flashlight-button');
+const cameraTrack = scannerStream.getVideoTracks()[0];
+
+const capabilities = cameraTrack.getCapabilities
+  ? cameraTrack.getCapabilities()
+  : {};
+
+if (capabilities.torch) {
+  flashlightButton.classList.add('is-visible');
+
+  let flashlightOn = false;
+
+  flashlightButton.addEventListener('click', async () => {
+    try {
+      flashlightOn = !flashlightOn;
+
+      await cameraTrack.applyConstraints({
+        advanced: [{ torch: flashlightOn }]
+      });
+
+      flashlightButton.textContent = flashlightOn
+        ? 'Выключить фонарик'
+        : 'Включить фонарик';
+
+      flashlightButton.classList.toggle('is-active', flashlightOn);
+
+    } catch (error) {
+      flashlightOn = false;
+
+      flashlightButton.textContent = 'Включить фонарик';
+      flashlightButton.classList.remove('is-active');
+
+      console.error('Ошибка фонарика:', error);
+    }
+  });
+}
 
     } catch (error) {
     frame.classList.add('has-error');
