@@ -1041,6 +1041,25 @@
       display: none;
     }
 
+    /* Плавное возвращение элементов профиля из подстраницы.
+       Ник не включён сюда — у него остаётся исходная анимация. */
+    #authLoggedIn > .profile-tab-buttons,
+    #authLoggedIn > #authLogout,
+    #authLoggedIn > #authAccountMessage,
+    .platform-profile .profile-avatar {
+      transition:
+        opacity 0.32s ease,
+        transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #authLoggedIn.profile-returning > .profile-tab-buttons,
+    #authLoggedIn.profile-returning > #authLogout,
+    #authLoggedIn.profile-returning > #authAccountMessage,
+    .platform-profile.profile-returning .profile-avatar {
+      opacity: 0;
+      transform: translateY(9px);
+    }
+
     .profile-setting-row {
       display: flex;
       align-items: center;
@@ -2398,13 +2417,28 @@ if ('serviceWorker' in navigator) {
     const profilePages = [...document.querySelectorAll('.profile-subpage')];
 
     function closeProfileSubpage() {
+      // Сначала задаём скрытое стартовое состояние для элементов профиля.
+      authLoggedIn.classList.add('profile-returning');
+      platformProfile.classList.add('profile-returning');
+
       profilePages.forEach(page => {
         page.classList.remove('active');
         page.hidden = true;
       });
+
       authLoggedIn.classList.remove('has-subpage');
       platformProfile.classList.remove('has-subpage');
+
       platformProfile.scrollTop = 0;
+
+      // Два кадра позволяют браузеру применить opacity: 0,
+      // затем плавно запустить появление. Анимацию ника не переопределяем.
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          authLoggedIn.classList.remove('profile-returning');
+          platformProfile.classList.remove('profile-returning');
+        });
+      });
     }
 
     function openProfileSubpage(tabNumber) {
