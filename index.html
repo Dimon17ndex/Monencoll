@@ -1032,12 +1032,6 @@
       display: none;
     }
 
-@media (max-width: 600px) {
-  #authLogout {
-    margin-top: 90px;
-  }
-}
-
     .platform-profile.has-subpage .profile-avatar {
       display: none;
     }
@@ -1264,11 +1258,17 @@
   display: block;
   width: calc(100% + 40px);
   margin-left: -20px;
-  margin-top: 150px;
-      opacity: 0;
-      transform: translateY(10px);
-      transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-    }
+  margin-top: 150px; /* было 150px — слишком много */
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (max-width: 600px) {
+  #authLogout {
+    margin-top: 40px; /* было 90px, но и 90 многовато для 390px-экрана */
+  }
+}
     #authLoggedIn:not([hidden]) #authLogout {
       opacity: 1;
       transform: translateY(0);
