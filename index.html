@@ -3250,62 +3250,66 @@ const password = authPassword.value;
 
       let scannerStream = null;
       async function startScannerCamera() {
-        const video = content.querySelector('.scanner-camera-video');
-        const frame = content.querySelector('.scanner-camera-frame');
-        const placeholder = content.querySelector('.scanner-camera-placeholder');
-        if (!navigator.mediaDevices?.getUserMedia) {
-          frame.classList.add('has-error');
-          placeholder.textContent = 'Камера недоступна. Откройте приложение по HTTPS.';
-          return;
-        }
-        try {
-          scannerStream = await navigator.mediaDevices.getUserMedia({
-  video: {
-    facingMode: { ideal: 'environment' },
-    zoom: { ideal: 1 }
-  },
-  audio: false
-});
+  const video = content.querySelector('.scanner-camera-video');
+  const frame = content.querySelector('.scanner-camera-frame');
+  const placeholder = content.querySelector('.scanner-camera-placeholder');
 
-// Пытаемся установить увеличение камеры 1×
-const videoTrack = scannerStream.getVideoTracks()[0];
-const capabilities = videoTrack.getCapabilities?.();
+  if (!navigator.mediaDevices?.getUserMedia) {
+    frame.classList.add('has-error');
+    placeholder.textContent = 'Камера недоступна. Откройте приложение по HTTPS.';
+    return;
+  }
 
-if (capabilities?.zoom) {
-  const zoom = capabilities.zoom;
+  try {
+    // Сначала получаем разрешение на камеру
+    const tempStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment' },
+      audio: false
+    });
 
-  if (zoom.min <= 1 && zoom.max >= 1) {
-    try {
-      await videoTrack.applyConstraints({
-        advanced: [{ zoom: 1 }]
-      });
-    } catch (zoomError) {
-      console.warn('Не удалось установить увеличение 1×:', zoomError);
-    }
+    tempStream.getTracks().forEach(track => track.stop());
+
+    // Получаем список камер
+    const cameras = (await navigator.mediaDevices.enumerateDevices())
+      .filter(device => device.kind === 'videoinput');
+
+    console.log('Доступные камеры:', cameras);
+
+    // Выводим названия камер для диагностики
+    alert(
+      'Найденные камеры:\n\n' +
+      cameras.map((camera, index) =>
+        `${index + 1}. ${camera.label || 'Без названия'}`
+      ).join('\n')
+    );
+
+    // Пока используем заднюю камеру
+    const backCamera = cameras.find(camera =>
+      /back|rear|environment|задн/i.test(camera.label)
+    );
+
+    scannerStream = await navigator.mediaDevices.getUserMedia({
+      video: backCamera
+        ? { deviceId: { exact: backCamera.deviceId } }
+        : { facingMode: { ideal: 'environment' } },
+      audio: false
+    });
+
+    video.srcObject = scannerStream;
+    await video.play();
+
+    frame.classList.add('is-ready');
+
+  } catch (error) {
+    frame.classList.add('has-error');
+
+    placeholder.textContent = error?.name === 'NotAllowedError'
+      ? 'Разрешите доступ к камере в настройках браузера.'
+      : 'Не удалось запустить камеру. Проверьте её доступность.';
+
+    console.error('Ошибка камеры:', error);
   }
 }
-
-const cameras = (await navigator.mediaDevices.enumerateDevices())
-  .filter(device => device.kind === 'videoinput');
-
-alert(
-  'Камеры устройства:\n\n' +
-  cameras.map((camera, index) =>
-    `${index + 1}. ${camera.label}\nID: ${camera.deviceId}`
-  ).join('\n\n')
-);
-
-video.srcObject = scannerStream;
-await video.play();
-
-frame.classList.add('is-ready');
-        } catch (error) {
-          frame.classList.add('has-error');
-          placeholder.textContent = error?.name === 'NotAllowedError'
-            ? 'Разрешите доступ к камере в настройках браузера.'
-            : 'Не удалось запустить камеру. Проверьте её доступность.';
-        }
-      }
 
       function stopScannerCamera() {
         if (scannerStream) {
