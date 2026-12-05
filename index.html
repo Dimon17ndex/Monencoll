@@ -3282,16 +3282,17 @@ const password = authPassword.value;
 
     frame.classList.add('is-ready');
 
-  } catch (error) {
-  frame.classList.add('has-error');
+    } catch (error) {
+    frame.classList.add('has-error');
 
-  placeholder.textContent =
-    'Ошибка: ' + error.name + '\n' + error.message;
+    placeholder.textContent =
+      'Ошибка: ' + error.name + '\n' + error.message;
 
-  console.error('Ошибка запуска камеры:', error);
+    console.error('Ошибка запуска камеры:', error);
+  }
 }
 
-      function stopScannerCamera() {
+function stopScannerCamera() {
   if (scannerStream) {
     scannerStream.getTracks().forEach(track => track.stop());
     scannerStream = null;
