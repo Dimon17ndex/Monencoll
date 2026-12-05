@@ -3783,14 +3783,6 @@ qrDetected = false;
           clone.remove();
         }, 600);
       });
-        qrResultPage.querySelector('.qr-result-close').addEventListener('click', () => {
-  qrResultPage.classList.remove('is-visible');
-  qrResultPage.classList.add('is-closing');
-
-  setTimeout(() => {
-    qrResultPage.remove();
-  }, 650);
-});
     }
 
     // ==========================================
@@ -3803,7 +3795,8 @@ const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwNpMIPuf2QwMUr1NfCU
 
 let qrResultTimer = null; // <--- ДОБАВИТЬ ЭТУ СТРОКУ
 
-async function handleQrResult(rawCode) {  let page = document.querySelector('.qr-result-page');
+async function handleQrResult(rawCode) {
+  let page = document.querySelector('.qr-result-page');
   if (!page) return;
 
   const loader = page.querySelector('.qr-result-loader');
