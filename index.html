@@ -3737,7 +3737,7 @@ if (qrScanFrame) {
   qrScanFrame = null;
 }
 
-if (qrResultTimer) {
+if (!qrDetected && qrResultTimer) {
   clearTimeout(qrResultTimer);
   qrResultTimer = null;
 }
