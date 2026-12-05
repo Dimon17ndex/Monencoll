@@ -3695,48 +3695,9 @@ async function scanQrCodeFrame() {
   qrDetected = true;
   stopScannerCamera();
 
-  const loader = qrResultPage.querySelector('.qr-result-loader');
-  const resultText = qrResultPage.querySelector('.qr-result-text');
-  const closeButton = qrResultPage.querySelector('.qr-result-close');
-
-  resultText.textContent = 'Проверяем стикер...';
-
-try {
-  const response = await fetch(
-    'https://script.google.com/macros/s/AKfycbwwdzFaoBHsEB3ORYNGfM-cwl9o15H-J9MwFoLOlcVgSnRXti5_BEhbNTj1hbUV9oFdbA/exec?id=' +
-    encodeURIComponent(code.data.trim())
-  );
-
-  const result = await response.json();
-
-  if (!result.success) {
-    resultText.textContent = result.message || 'Стикер не найден.';
-  } else {
-    const sticker = result.sticker;
-
-    resultText.textContent =
-      sticker.name + '\n' +
-      'Редкость: ' + sticker.rarity + '\n' +
-      sticker.description;
-  }
-} catch (error) {
-  console.error('Ошибка получения стикера:', error);
-  resultText.textContent = 'Не удалось получить данные стикера.';
-}
-  loader.style.opacity = '1';
-  resultText.style.opacity = '0';
-  closeButton.classList.remove('is-visible');
-
-  requestAnimationFrame(() => {
-    qrResultPage.classList.add('is-visible');
-    content.querySelector('.scanner-close').click();
-  });
-
-  qrResultTimer = setTimeout(() => {
-    loader.style.opacity = '0';
-    resultText.style.opacity = '1';
-    closeButton.classList.add('is-visible');
-  }, 900);
+  // Передаём сырой код на страницу результата — она сама всё обработает
+  handleQrResult(code.data.trim());
+  content.querySelector('.scanner-close').click();
 
   return;
 }
@@ -3746,6 +3707,58 @@ try {
   }
 
   qrScanFrame = requestAnimationFrame(scanQrCodeFrame);
+}
+
+async function handleQrResult(rawCode) {
+  const loader = qrResultPage.querySelector('.qr-result-loader');
+  const resultText = qrResultPage.querySelector('.qr-result-text');
+  const closeButton = qrResultPage.querySelector('.qr-result-close');
+
+  // Сброс состояния
+  loader.style.opacity = '1';
+  resultText.style.opacity = '0';
+  resultText.textContent = '';
+  closeButton.classList.remove('is-visible');
+
+  // Показываем страницу результата
+  requestAnimationFrame(() => {
+    qrResultPage.classList.add('is-visible');
+  });
+
+  // --- Вся обработка данных теперь здесь ---
+  let text = '';
+
+  try {
+    const response = await fetch(
+      'https://script.google.com/macros/s/AKfycbwwdzFaoBHsEB3ORYNGfM-cwl9o15H-J9MwFoLOlcVgSnRXti5_BEhbNTj1hbUV9oFdbA/exec?id=' +
+      encodeURIComponent(rawCode)
+    );
+
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+
+    const result = await response.json();
+
+    if (!result.success) {
+      text = result.message || 'Стикер не найден.';
+    } else {
+      const sticker = result.sticker;
+      text =
+        sticker.name + '\n' +
+        'Редкость: ' + sticker.rarity + '\n' +
+        sticker.description;
+    }
+  } catch (error) {
+    console.error('Ошибка получения стикера:', error);
+    text = 'Не удалось получить данные стикера.';
+  }
+
+  // Показываем результат после паузы (как было — 900 мс)
+  qrResultTimer = setTimeout(() => {
+    loader.style.opacity = '0';
+    resultText.textContent = text;
+    resultText.style.opacity = '1';
+    closeButton.classList.add('is-visible');
+  }, 900);
 }
 
 
