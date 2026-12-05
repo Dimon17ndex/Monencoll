@@ -3290,8 +3290,8 @@ const cameras = (await navigator.mediaDevices.enumerateDevices())
 alert(
   'Камеры устройства:\n\n' +
   cameras.map((camera, index) =>
-    `${index + 1}. ${camera.label || 'Без названия'}`
-  ).join('\n')
+    `${index + 1}. ${camera.label}\nID: ${camera.deviceId}`
+  ).join('\n\n')
 );
 
 video.srcObject = scannerStream;
