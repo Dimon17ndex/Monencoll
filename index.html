@@ -3261,7 +3261,8 @@ const password = authPassword.value;
         try {
           scannerStream = await navigator.mediaDevices.getUserMedia({
   video: {
-    facingMode: { ideal: 'environment' }
+    facingMode: { ideal: 'environment' },
+    zoom: { ideal: 1 }
   },
   audio: false
 });
