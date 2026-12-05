@@ -3260,15 +3260,34 @@ const password = authPassword.value;
         }
         try {
           scannerStream = await navigator.mediaDevices.getUserMedia({
-          video: {
-          facingMode: { ideal: 'environment' },
-          zoom: { ideal: 1 }
-           },
-            audio: false
-            });
-          video.srcObject = scannerStream;
-          await video.play();
-          frame.classList.add('is-ready');
+  video: {
+    facingMode: { ideal: 'environment' }
+  },
+  audio: false
+});
+
+// Пытаемся установить увеличение камеры 1×
+const videoTrack = scannerStream.getVideoTracks()[0];
+const capabilities = videoTrack.getCapabilities?.();
+
+if (capabilities?.zoom) {
+  const zoom = capabilities.zoom;
+
+  if (zoom.min <= 1 && zoom.max >= 1) {
+    try {
+      await videoTrack.applyConstraints({
+        advanced: [{ zoom: 1 }]
+      });
+    } catch (zoomError) {
+      console.warn('Не удалось установить увеличение 1×:', zoomError);
+    }
+  }
+}
+
+video.srcObject = scannerStream;
+await video.play();
+
+frame.classList.add('is-ready');
         } catch (error) {
           frame.classList.add('has-error');
           placeholder.textContent = error?.name === 'NotAllowedError'
