@@ -2155,6 +2155,45 @@ if ('serviceWorker' in navigator) {
       SUPABASE_PUBLISHABLE_KEY
     );
 
+    // --- ОФЛАЙН-КЭШ СЕССИИ ---
+    const SESSION_CACHE_KEY = 'monencoll_session_cache';
+    const LOGGED_OUT_FLAG_KEY = 'monencoll_logged_out';
+
+    function saveSessionToCache(session) {
+      try {
+        if (!session?.user) {
+          localStorage.removeItem(SESSION_CACHE_KEY);
+          return;
+        }
+        localStorage.setItem(SESSION_CACHE_KEY, JSON.stringify({
+          user: {
+            id: session.user.id,
+            email: session.user.email
+          },
+          savedAt: Date.now()
+        }));
+      } catch {}
+    }
+
+    function readSessionFromCache() {
+      try {
+        const raw = localStorage.getItem(SESSION_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed?.user?.id) return null;
+        // Возвращаем объект, совместимый по форме с session
+        return { user: parsed.user };
+      } catch {
+        return null;
+      }
+    }
+
+    function clearSessionCache() {
+      try {
+        localStorage.removeItem(SESSION_CACHE_KEY);
+      } catch {}
+    }
+
     // --- ПЕРСОНАЛИЗАЦИЯ: эффект молнии в профиле ---
     const profileEffectsToggle = document.getElementById('profileEffectsToggle');
     const PROFILE_PREFS_STORAGE_KEY = 'monencoll_profile_preferences_';
@@ -2618,13 +2657,27 @@ const password = authPassword.value;
       }
     });
 
-      authLogout.addEventListener('click', async () => {
+    authLogout.addEventListener('click', async () => {
       setBtnLoading(authLogout, true);
 
-      const { error } = await supabaseClient.auth.signOut();
+      // 1. Локально выходим СРАЗУ — независимо от сети.
+      try {
+        localStorage.setItem(LOGGED_OUT_FLAG_KEY, '1');
+      } catch {}
+      clearSessionCache();
 
-      if (error) {
-        document.getElementById('authAccountMessage').textContent = error.message;
+      // Мгновенно переключаем UI в состояние гостя.
+      renderAuthState(null);
+
+      // 2. Пытаемся сообщить Supabase — но не блокируем UI.
+      try {
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) {
+          // Нет сети или ошибка — это нормально, локально мы уже вышли.
+          console.warn('signOut error (локально вышли):', error.message);
+        }
+      } catch (e) {
+        console.warn('signOut network error (локально вышли):', e?.message);
       }
 
       setBtnLoading(authLogout, false);
@@ -2670,16 +2723,74 @@ const password = authPassword.value;
       }
     }
 
-    supabaseClient.auth.getSession().then(({ data, error }) => {
-      if (error) {
-        showAuthError(error.message);
+    // 1. Мгновенно показываем состояние из кэша — без ожидания сети.
+    (function bootstrapFromCache() {
+      // Если пользователь явно вышел — не восстанавливаем сессию из кэша.
+      let explicitlyLoggedOut = false;
+      try {
+        explicitlyLoggedOut = localStorage.getItem(LOGGED_OUT_FLAG_KEY) === '1';
+      } catch {}
+
+      if (explicitlyLoggedOut) {
+        renderAuthState(null);
         return;
       }
-      renderAuthState(data.session);
+
+      const cached = readSessionFromCache();
+      if (cached) {
+        renderAuthState(cached);
+      } else {
+        // Нет кэша — покажем гостя, не дожидаясь сети.
+        renderAuthState(null);
+      }
+    })();
+
+    // 2. Параллельно уточняем у Supabase — но не затираем кэш при офлайне.
+    supabaseClient.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        // Нет сети / ошибка — оставляем то, что уже показали из кэша.
+        console.warn('getSession error, используем кэш:', error.message);
+        return;
+      }
+
+      if (data.session) {
+        // Есть реальная сессия — сохраняем в кэш и рендерим.
+        saveSessionToCache(data.session);
+        renderAuthState(data.session);
+      } else {
+        // Supabase говорит «сессии нет».
+        // Но если мы в офлайне — data.session может быть null и без ошибки.
+        // Проверим: если есть кэш и пользователь не выходил явно — доверяем кэшу.
+        let explicitlyLoggedOut = false;
+        try {
+          explicitlyLoggedOut = localStorage.getItem(LOGGED_OUT_FLAG_KEY) === '1';
+        } catch {}
+
+        if (!explicitlyLoggedOut && readSessionFromCache()) {
+          // Сеть есть, но Supabase вернул null, а кэш есть — вероятно, сессия истекла.
+          // Всё же сохраняем кэш, чтобы не мигать; renderAuthState не вызываем.
+          return;
+        }
+
+        clearSessionCache();
+        renderAuthState(null);
+      }
     });
 
-    supabaseClient.auth.onAuthStateChange((_event, session) => {
-      renderAuthState(session);
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+        // Явный выход — очищаем кэш и флаг.
+        clearSessionCache();
+        try { localStorage.removeItem(LOGGED_OUT_FLAG_KEY); } catch {}
+        renderAuthState(null);
+        return;
+      }
+
+      if (session) {
+        saveSessionToCache(session);
+        try { localStorage.removeItem(LOGGED_OUT_FLAG_KEY); } catch {}
+        renderAuthState(session);
+      }
     });
 
     // --- 7. КОНФЕТТИ ---
