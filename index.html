@@ -1769,6 +1769,39 @@
   transition: opacity 0.35s ease;
 }
 
+.qr-result-claim {
+  margin-top: 24px;
+  width: 100%;
+  height: 48px;
+  border: none;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #4a4a4a 0%, #2a2a2a 60%, #1c1c1c 100%);
+  color: #fff;
+  font: 600 14px system-ui, sans-serif;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.25s ease;
+}
+
+.qr-result-claim.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.qr-result-claim:active {
+  transform: scale(0.96);
+}
+
+.qr-result-claim:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* Чуть уменьшим отступ у кнопки закрытия, так как над ней появилась новая */
+.qr-result-close {
+  margin-top: 12px !important; 
+}
+
 /* Кнопка закрытия */
 
 .qr-result-close {
@@ -3488,6 +3521,7 @@ qrResultPage.innerHTML = `
     <span></span>
   </div>
   <div class="qr-result-text"></div>
+  <button class="qr-result-claim" type="button" hidden>Добавить в коллекцию</button>
   <button class="qr-result-close" type="button">Закрыть</button>
 `;
 
@@ -3543,7 +3577,6 @@ let scannerStream = null;
 
 let qrScanFrame = null;
 let qrDetected = false;
-let qrResultTimer = null;
 
 const qrCanvas = document.createElement('canvas');
 const qrContext = qrCanvas.getContext('2d');
@@ -3709,59 +3742,6 @@ async function scanQrCodeFrame() {
   qrScanFrame = requestAnimationFrame(scanQrCodeFrame);
 }
 
-async function handleQrResult(rawCode) {
-  const loader = qrResultPage.querySelector('.qr-result-loader');
-  const resultText = qrResultPage.querySelector('.qr-result-text');
-  const closeButton = qrResultPage.querySelector('.qr-result-close');
-
-  // Сброс состояния
-  loader.style.opacity = '1';
-  resultText.style.opacity = '0';
-  resultText.textContent = '';
-  closeButton.classList.remove('is-visible');
-
-  // Показываем страницу результата
-  requestAnimationFrame(() => {
-    qrResultPage.classList.add('is-visible');
-  });
-
-  // --- Вся обработка данных теперь здесь ---
-  let text = '';
-
-  try {
-    const response = await fetch(
-      'https://script.google.com/macros/s/AKfycbwwdzFaoBHsEB3ORYNGfM-cwl9o15H-J9MwFoLOlcVgSnRXti5_BEhbNTj1hbUV9oFdbA/exec?id=' +
-      encodeURIComponent(rawCode)
-    );
-
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-
-    const result = await response.json();
-
-    if (!result.success) {
-      text = result.message || 'Стикер не найден.';
-    } else {
-      const sticker = result.sticker;
-      text =
-        sticker.name + '\n' +
-        'Редкость: ' + sticker.rarity + '\n' +
-        sticker.description;
-    }
-  } catch (error) {
-    console.error('Ошибка получения стикера:', error);
-    text = 'Не удалось получить данные стикера.';
-  }
-
-  // Показываем результат после паузы (как было — 900 мс)
-  qrResultTimer = setTimeout(() => {
-    loader.style.opacity = '0';
-    resultText.textContent = text;
-    resultText.style.opacity = '1';
-    closeButton.classList.add('is-visible');
-  }, 900);
-}
-
-
       // 5. Закрытие — сцена разворачивается обратно
         content.querySelector('.scanner-close').addEventListener('click', () => {
         clearTimeout(contentTimer);
@@ -3812,6 +3792,138 @@ qrDetected = false;
   }, 650);
 });
     }
+
+    // ==========================================
+// НОВАЯ ЛОГИКА РЕЗУЛЬТАТА СКАНИРОВАНИЯ
+// ==========================================
+
+// ВСТАВЬТЕ ВАШИ ССЫЛКИ СЮДА:
+const CLAIM_FUNCTION_URL = 'https://cjzevvwkhkcedamckcqw.supabase.co/functions/v1/monencoll-claim-sticker';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwNpMIPuf2QwMUr1NfCU8xHahe8LuDEziFpaFcOFwfHEKU6cwIK52z1gw02Ir_nTeDW/exec';
+
+async function handleQrResult(rawCode) {
+  let page = document.querySelector('.qr-result-page');
+  if (!page) return;
+
+  const loader = page.querySelector('.qr-result-loader');
+  const textEl = page.querySelector('.qr-result-text');
+  const claimBtn = page.querySelector('.qr-result-claim');
+  const closeBtn = page.querySelector('.qr-result-close');
+
+  // Сброс UI
+  loader.style.opacity = '1';
+  textEl.style.opacity = '0';
+  textEl.textContent = '';
+  claimBtn.hidden = true;
+  claimBtn.classList.remove('is-visible');
+  claimBtn.disabled = false;
+  claimBtn.textContent = 'Добавить в коллекцию';
+  closeBtn.classList.remove('is-visible');
+
+  requestAnimationFrame(() => page.classList.add('is-visible'));
+
+  let text = '';
+  let sticker = null;
+
+  // 1. Получаем данные стикера из Google Таблицы
+  try {
+    const res = await fetch(SCRIPT_URL + '?id=' + encodeURIComponent(rawCode));
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const result = await res.json();
+
+    if (!result.success) {
+      text = result.message || 'Стикер не найден.';
+    } else {
+      sticker = result.sticker;
+      text = formatStickerText(sticker);
+    }
+  } catch (e) {
+    console.error(e);
+    text = 'Не удалось получить данные стикера.';
+  }
+
+  // 2. Показываем результат
+  clearTimeout(qrResultTimer);
+  qrResultTimer = setTimeout(() => {
+    loader.style.opacity = '0';
+    textEl.textContent = text;
+    textEl.style.opacity = '1';
+
+    if (sticker) {
+      const myId = currentSession?.user?.id;
+      
+      // Логика кнопки
+      if (!sticker.owner) {
+        claimBtn.hidden = false;
+        claimBtn.classList.add('is-visible');
+        claimBtn.onclick = () => claimSticker(sticker.id, claimBtn, textEl);
+      } else if (myId && sticker.owner === myId) {
+        claimBtn.hidden = false;
+        claimBtn.classList.add('is-visible');
+        claimBtn.textContent = 'Уже в вашей коллекции';
+        claimBtn.disabled = true;
+      } else {
+        claimBtn.hidden = false;
+        claimBtn.classList.add('is-visible');
+        claimBtn.textContent = 'Занят другим пользователем';
+        claimBtn.disabled = true;
+      }
+    }
+    closeBtn.classList.add('is-visible');
+  }, 900);
+}
+
+function formatStickerText(s) {
+  return (s.name || '') + '\n' +
+    'Тип: ' + (s.type || '—') + '\n' +
+    'Редкость: ' + (s.rarity || '—') + '\n' +
+    (s.description || '');
+}
+
+// 3. Функция добавления в коллекцию (вызов Supabase Edge Function)
+async function claimSticker(stickerId, btn, textEl) {
+  if (!currentSession?.user) {
+    textEl.textContent += '\n\nВойдите в аккаунт, чтобы добавить стикер.';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Добавляем...';
+
+  try {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    if (!session) throw new Error('Нет сессии');
+
+    const res = await fetch(CLAIM_FUNCTION_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + session.access_token,
+      },
+      body: JSON.stringify({ stickerId }),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error('HTTP ' + res.status + ': ' + errText.slice(0, 200));
+    }
+
+    const result = await res.json();
+
+    if (result.success) {
+      btn.textContent = 'Добавлено ✓';
+      btn.classList.remove('is-visible');
+      launchConfetti(); // Ваша функция конфетти
+    } else {
+      btn.textContent = result.message || 'Не удалось добавить';
+      btn.disabled = false;
+    }
+  } catch (e) {
+    console.error(e);
+    btn.textContent = 'Ошибка сети';
+    btn.disabled = false;
+  }
+}
   </script>
 </body>
   </html>
