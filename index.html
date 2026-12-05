@@ -2642,8 +2642,13 @@ const password = authPassword.value;
         if (isSignUpMode && !result.data.session) {
           showAuthError('Аккаунт создан. Проверьте настройки Supabase: подтверждение почты должно быть отключено.');
         } else {
+          // Пользователь реально вошёл — снимаем флаг «вышел».
+          try { localStorage.removeItem(LOGGED_OUT_FLAG_KEY); } catch {}
+          if (result.data.session) {
+            saveSessionToCache(result.data.session);
+          }
           authForm.reset();
-          launchConfetti();   // ← запускаем конфетти
+          launchConfetti();
         }
       } catch (error) {
         const messages = {
@@ -2754,7 +2759,21 @@ const password = authPassword.value;
       }
 
       if (data.session) {
-        // Есть реальная сессия — сохраняем в кэш и рендерим.
+        // Если пользователь явно вышел офлайн — не восстанавливаем,
+        // пока он не войдёт снова (вход сбросит флаг).
+        let explicitlyLoggedOut = false;
+        try {
+          explicitlyLoggedOut = localStorage.getItem(LOGGED_OUT_FLAG_KEY) === '1';
+        } catch {}
+
+        if (explicitlyLoggedOut) {
+          // Сессия в Supabase осталась, но мы её игнорируем.
+          // Пробуем ещё раз выйти, чтобы почистить токен, когда появится сеть.
+          supabaseClient.auth.signOut().catch(() => {});
+          renderAuthState(null);
+          return;
+        }
+
         saveSessionToCache(data.session);
         renderAuthState(data.session);
       } else {
@@ -2778,11 +2797,27 @@ const password = authPassword.value;
     });
 
     supabaseClient.auth.onAuthStateChange((event, session) => {
+      // Явный выход — очищаем всё.
       if (event === 'SIGNED_OUT') {
-        // Явный выход — очищаем кэш и флаг.
         clearSessionCache();
         try { localStorage.removeItem(LOGGED_OUT_FLAG_KEY); } catch {}
         renderAuthState(null);
+        return;
+      }
+
+      // Если пользователь явно вышел офлайн — игнорируем события,
+      // которые пытаются «вернуть» сессию (INITIAL_SESSION, SIGNED_IN и т.п.),
+      // пока он не войдёт заново.
+      let explicitlyLoggedOut = false;
+      try {
+        explicitlyLoggedOut = localStorage.getItem(LOGGED_OUT_FLAG_KEY) === '1';
+      } catch {}
+
+      if (explicitlyLoggedOut) {
+        // Сессия в Supabase ещё жива, но мы её не показываем.
+        // Если событие — SIGNED_IN (пользователь реально вошёл заново),
+        // то флаг уже должен быть сброшен в обработчике формы входа.
+        // Здесь просто игнорируем.
         return;
       }
 
