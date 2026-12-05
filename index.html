@@ -3801,8 +3801,9 @@ qrDetected = false;
 const CLAIM_FUNCTION_URL = 'https://cjzevvwkhkcedamckcqw.supabase.co/functions/v1/monencoll-claim-sticker';
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwNpMIPuf2QwMUr1NfCU8xHahe8LuDEziFpaFcOFwfHEKU6cwIK52z1gw02Ir_nTeDW/exec';
 
-async function handleQrResult(rawCode) {
-  let page = document.querySelector('.qr-result-page');
+let qrResultTimer = null; // <--- ДОБАВИТЬ ЭТУ СТРОКУ
+
+async function handleQrResult(rawCode) {  let page = document.querySelector('.qr-result-page');
   if (!page) return;
 
   const loader = page.querySelector('.qr-result-loader');
