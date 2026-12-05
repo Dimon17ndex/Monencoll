@@ -1431,17 +1431,17 @@
       justify-content: center;
     }
     .scanner-camera-frame video {
-      width: 100%;
-      height: 100%;
-      display: block;
-      object-fit: cover;
-      transform: scaleX(-1);
-    }
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  transform: none;
+}
     /* Белая точка и расходящиеся дуги сигнала поверх изображения камеры */
     .scanner-camera-signal {
       position: absolute;
       left: 50%;
-      top: 19px;
+      top: -50px;
       width: 10px;
       height: 10px;
       transform: translate(-50%, -50%);
@@ -1449,10 +1449,10 @@
       pointer-events: none;
       opacity: 0;
     }
-    .scanner-camera-frame.is-ready .scanner-camera-signal {
-      opacity: 1;
-      animation: scanner-signal-appear 0.35s ease-out both;
-    }
+.scanner-camera-area:has(.scanner-camera-frame.is-ready) .scanner-camera-signal {
+  opacity: 1;
+  animation: scanner-signal-appear 0.35s ease-out both;
+}
     .scanner-camera-signal .signal-dot {
       position: absolute;
       inset: 0;
@@ -1484,10 +1484,13 @@
       12% { opacity: 0.85; }
       100% { opacity: 0; transform: translate(-50%, -50%) scale(4.2); }
     }
-    .scanner-camera-frame.is-ready .scanner-camera-placeholder,
-    .scanner-camera-frame.is-ready .scanner-loading-dots,
-    .scanner-camera-frame.has-error .scanner-loading-dots {
-      display: none;
+    .scanner-camera-frame.is-ready .scanner-camera-placeholder {
+  display: none;
+}
+
+     .scanner-camera-area:has(.scanner-camera-frame.is-ready) .scanner-loading-dots,
+    .scanner-camera-area:has(.scanner-camera-frame.has-error) .scanner-loading-dots {
+     display: none;
     }
     .scanner-camera-placeholder {
       position: absolute;
