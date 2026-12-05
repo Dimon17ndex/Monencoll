@@ -3260,9 +3260,12 @@ const password = authPassword.value;
         }
         try {
           scannerStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: 'environment' } },
+          video: {
+          facingMode: { ideal: 'environment' },
+          zoom: { ideal: 1 }
+           },
             audio: false
-          });
+            });
           video.srcObject = scannerStream;
           await video.play();
           frame.classList.add('is-ready');
