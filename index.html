@@ -3259,33 +3259,12 @@ const password = authPassword.value;
           return;
         }
         try {
-          // Сначала получаем доступ к задней камере
-scannerStream = await navigator.mediaDevices.getUserMedia({
+          scannerStream = await navigator.mediaDevices.getUserMedia({
   video: {
     facingMode: { ideal: 'environment' }
   },
   audio: false
 });
-
-// Определяем основную заднюю камеру
-const cameras = await navigator.mediaDevices.enumerateDevices();
-
-const mainCamera = cameras.find(device =>
-  device.kind === 'videoinput' &&
-  device.label.toLowerCase().includes('camera 0, facing back')
-);
-
-// Если камера найдена — переключаемся на неё
-if (mainCamera) {
-  scannerStream.getTracks().forEach(track => track.stop());
-
-  scannerStream = await navigator.mediaDevices.getUserMedia({
-    video: {
-      deviceId: { exact: mainCamera.deviceId }
-    },
-    audio: false
-  });
-}
 
 // Пытаемся установить увеличение камеры 1×
 const videoTrack = scannerStream.getVideoTracks()[0];
