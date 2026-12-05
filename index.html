@@ -1664,6 +1664,12 @@
   background: linear-gradient(135deg, #ffad42, #ff7a24);
   color: #ffffff;
 }
+
+.scanner-flashlight-button.is-unavailable {
+  background: #e8e8e8;
+  color: #888888;
+  cursor: default;
+}
   </style>
 </head>
 <body>
@@ -3333,18 +3339,24 @@ const capabilities = cameraTrack.getCapabilities
   ? cameraTrack.getCapabilities()
   : {};
 
-if (capabilities.torch) {
-  flashlightButton.classList.add('is-visible');
+flashlightButton.classList.add('is-visible');
 
-  let flashlightOn = false;
+let flashlightOn = false;
 
+if (!capabilities.torch) {
+  flashlightButton.textContent = 'Фонарик не поддерживается';
+  flashlightButton.disabled = true;
+  flashlightButton.classList.add('is-unavailable');
+} else {
   flashlightButton.addEventListener('click', async () => {
     try {
-      flashlightOn = !flashlightOn;
+      const nextState = !flashlightOn;
 
       await cameraTrack.applyConstraints({
-        advanced: [{ torch: flashlightOn }]
+        advanced: [{ torch: nextState }]
       });
+
+      flashlightOn = nextState;
 
       flashlightButton.textContent = flashlightOn
         ? 'Выключить фонарик'
@@ -3353,10 +3365,9 @@ if (capabilities.torch) {
       flashlightButton.classList.toggle('is-active', flashlightOn);
 
     } catch (error) {
-      flashlightOn = false;
-
-      flashlightButton.textContent = 'Включить фонарик';
-      flashlightButton.classList.remove('is-active');
+      flashlightButton.textContent = 'Фонарик недоступен';
+      flashlightButton.disabled = true;
+      flashlightButton.classList.add('is-unavailable');
 
       console.error('Ошибка фонарика:', error);
     }
