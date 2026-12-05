@@ -3284,9 +3284,13 @@ const password = authPassword.value;
     );
 
     // Пока используем заднюю камеру
-    const backCamera = cameras.find(camera =>
-      /back|rear|environment|задн/i.test(camera.label)
-    );
+    const backCameras = cameras.filter(camera =>
+  /back/i.test(camera.label)
+);
+
+const backCamera = backCameras.find(camera =>
+  /camera 0/i.test(camera.label)
+) || backCameras[0];
 
     scannerStream = await navigator.mediaDevices.getUserMedia({
       video: backCamera
