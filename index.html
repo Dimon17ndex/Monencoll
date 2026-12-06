@@ -3274,28 +3274,23 @@ async function loadCollectionCount() {
   collectionCard.classList.add('is-loading');
 
   try {
-    // Делаем запрос к Google Apps Script с параметром owner
     const res = await fetch(SCRIPT_URL + '?owner=' + encodeURIComponent(user.id));
     if (!res.ok) throw new Error('HTTP ' + res.status);
     
     const data = await res.json();
+    console.log('Ответ от скрипта:', data); // <-- ДИАГНОСТИКА
 
-    if (currentSession?.user?.id !== user.id) return; // защита от смены пользователя
-
-    if (data.success && typeof data.count === 'number') {
-      collectionCounter.textContent = String(data.count);
+    // ВОТ ЗДЕСЬ СТАЛО НАДЕЖНЕЕ:
+    if (data.success && data.count !== undefined) {
+      collectionCounter.textContent = String(Number(data.count));
     } else {
       collectionCounter.textContent = '0';
     }
   } catch (e) {
-    console.warn('Не удалось загрузить количество стикеров:', e?.message);
-    if (currentSession?.user?.id === user.id) {
-      collectionCounter.textContent = '0'; // или оставить старое
-    }
+    console.error('Ошибка загрузки количества:', e);
+    collectionCounter.textContent = '0';
   } finally {
-    if (currentSession?.user?.id === user.id) {
-      collectionCard.classList.remove('is-loading');
-    }
+    collectionCard.classList.remove('is-loading');
   }
 }
 
