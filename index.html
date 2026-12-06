@@ -3274,23 +3274,23 @@ async function loadCollectionCount() {
   collectionCard.classList.add('is-loading');
 
   try {
-    // Считаем строки в таблице коллекции для текущего пользователя
-    const { count, error } = await supabaseClient
-      .from('user_stickers')          // ← замените на реальное имя таблицы
-      .select('*', { count: 'exact', head: true })
-      .eq('user_id', user.id);
+    // Делаем запрос к Google Apps Script с параметром owner
+    const res = await fetch(SCRIPT_URL + '?owner=' + encodeURIComponent(user.id));
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    
+    const data = await res.json();
 
-    if (error) throw error;
+    if (currentSession?.user?.id !== user.id) return; // защита от смены пользователя
 
-    if (currentSession?.user?.id !== user.id) return; // пользователь сменился
-    collectionCounter.textContent = String(count ?? 0);
+    if (data.success && typeof data.count === 'number') {
+      collectionCounter.textContent = String(data.count);
+    } else {
+      collectionCounter.textContent = '0';
+    }
   } catch (e) {
     console.warn('Не удалось загрузить количество стикеров:', e?.message);
     if (currentSession?.user?.id === user.id) {
-      // При ошибке оставляем последнее известное значение (или 0)
-      if (!collectionCounter.textContent || collectionCounter.textContent === '—') {
-        collectionCounter.textContent = '0';
-      }
+      collectionCounter.textContent = '0'; // или оставить старое
     }
   } finally {
     if (currentSession?.user?.id === user.id) {
