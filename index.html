@@ -409,6 +409,54 @@
       color: #000000;
       line-height: 1;
     }
+
+    .counter-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;      /* чтобы карточка не «прыгала» при смене содержимого */
+  min-width: 40px;
+}
+
+.counter {
+  font-family: 'Unbounded', Arial, sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  color: #000000;
+  line-height: 1;
+  opacity: 1;
+  transition: opacity 0.25s ease;
+}
+
+/* Пока грузим — цифра скрыта, виден спиннер */
+.collection-card.is-loading .counter {
+  opacity: 0;
+}
+
+.counter-spinner {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  border: 2.5px solid rgba(0, 0, 0, 0.15);
+  border-top-color: #242424;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: counter-spin 0.7s linear infinite;
+  transition: opacity 0.2s ease;
+}
+
+.collection-card.is-loading .counter-spinner {
+  opacity: 1;
+}
+
+@keyframes counter-spin {
+  to { transform: rotate(360deg); }
+}
+
     .subtitle {
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
       font-size: 12px;
@@ -1962,9 +2010,12 @@
       </div>
             <div class="collection-row" id="collectionRow">
         <div class="collection-card">
-          <div class="counter">0</div>
-          <div class="subtitle">У вас в коллекции</div>
-        </div>
+  <div class="counter-wrap">
+    <div class="counter" id="collectionCounter">0</div>
+    <span class="counter-spinner" id="collectionCounterSpinner" aria-hidden="true"></span>
+  </div>
+  <div class="subtitle">У вас в коллекции</div>
+</div>
                 <div class="add-btn">
           <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" class="scan-icon">
             <path class="scan-corner" d="M3 7V5a2 2 0 0 1 2-2h2"/>
@@ -3171,11 +3222,13 @@ const password = authPassword.value;
       if (user) {
         loadProfilePreferences(user);
         loadBackgroundLightningPreference(user);
+        loadCollectionCount();
       } else {
         profilePreferencesLoadedFor = null;
         bgLightningPreferencesLoadedFor = null;
         applyProfileEffectsPreference(true);
         applyBackgroundLightningPreference(true);
+        loadCollectionCount();
       }
 
       authLoggedOut.hidden = Boolean(user);
@@ -3203,6 +3256,48 @@ const password = authPassword.value;
         });
       }
     }
+
+// --- КОЛИЧЕСТВО СТИКЕРОВ В КОЛЛЕКЦИИ ---
+const collectionCard = document.querySelector('.collection-card');
+const collectionCounter = document.getElementById('collectionCounter');
+
+async function loadCollectionCount() {
+  if (!collectionCounter || !collectionCard) return;
+
+  const user = currentSession?.user;
+  if (!user) {
+    collectionCard.classList.remove('is-loading');
+    collectionCounter.textContent = '0';
+    return;
+  }
+
+  collectionCard.classList.add('is-loading');
+
+  try {
+    // Считаем строки в таблице коллекции для текущего пользователя
+    const { count, error } = await supabaseClient
+      .from('user_stickers')          // ← замените на реальное имя таблицы
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', user.id);
+
+    if (error) throw error;
+
+    if (currentSession?.user?.id !== user.id) return; // пользователь сменился
+    collectionCounter.textContent = String(count ?? 0);
+  } catch (e) {
+    console.warn('Не удалось загрузить количество стикеров:', e?.message);
+    if (currentSession?.user?.id === user.id) {
+      // При ошибке оставляем последнее известное значение (или 0)
+      if (!collectionCounter.textContent || collectionCounter.textContent === '—') {
+        collectionCounter.textContent = '0';
+      }
+    }
+  } finally {
+    if (currentSession?.user?.id === user.id) {
+      collectionCard.classList.remove('is-loading');
+    }
+  }
+}
 
     // 1. Мгновенно показываем состояние из кэша — без ожидания сети.
     (function bootstrapFromCache() {
@@ -3908,6 +4003,7 @@ async function claimSticker(stickerId, btn, textEl) {
       btn.textContent = 'Добавлено ✓';
       btn.classList.remove('is-visible');
       launchConfetti(); // Ваша функция конфетти
+      loadCollectionCount();  
     } else {
       btn.textContent = result.message || 'Не удалось добавить';
       btn.disabled = false;
@@ -3940,6 +4036,21 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('.qr-result-close')) {
     closeQrResultPage();
   }
+});
+
+// --- DEV: Shift+T — быстрый тест скана "ST-001" ---
+document.addEventListener('keydown', (e) => {
+  if (!e.shiftKey || e.code !== 'KeyT') return;
+
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable) return;
+
+  e.preventDefault();
+
+  document.querySelector('.qr-result-page')?.remove();
+  document.querySelector('.scanner-close')?.click();
+
+  handleQrResult('ST-001');
 });
   </script>
 </body>
