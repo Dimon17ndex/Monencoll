@@ -3918,6 +3918,29 @@ async function claimSticker(stickerId, btn, textEl) {
     btn.disabled = false;
   }
 }
+
+// --- Закрытие страницы результата QR ---
+function closeQrResultPage() {
+  const page = document.querySelector('.qr-result-page');
+  if (!page) return;
+
+  clearTimeout(qrResultTimer);
+  qrResultTimer = null;
+
+  page.classList.remove('is-visible');
+  page.classList.add('is-closing');
+
+  setTimeout(() => {
+    page.classList.remove('is-closing');
+    page.remove();
+  }, 650);
+}
+
+document.addEventListener('click', (e) => {
+  if (e.target.closest('.qr-result-close')) {
+    closeQrResultPage();
+  }
+});
   </script>
 </body>
   </html>
