@@ -1975,10 +1975,6 @@
 
   </style>
 
-<audio id="scannerVoice" preload="auto">
-  <source src="sounds/golos-1.mp3" type="audio/mpeg">
-</audio>
-
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 
 </head>
@@ -2252,6 +2248,12 @@
 <audio id="lightningSound" preload="auto">
   <source src="sounds/lightning.mp3" type="audio/mpeg">
 </audio>
+<audio id="scannerVoice" preload="auto">
+  <source src="sounds/golos-1.mp3" type="audio/mpeg">
+</audio>
+<audio id="qrSuccessVoice" preload="auto">
+  <source src="sounds/golos-2.mp3" type="audio/mpeg">
+</audio>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
@@ -2422,11 +2424,6 @@ if (profileEffectsEnabled) profileEffectTimer = setTimeout(() => {
   void avatar.offsetWidth;
 
   const lightningSound = document.getElementById('lightningSound');
-  const scannerVoice = document.getElementById('scannerVoice');
-if (scannerVoice) {
-  scannerVoice.preload = 'auto';
-  scannerVoice.load();
-}
 
 avatar.classList.add('lightning-hit');
 
@@ -2559,6 +2556,18 @@ const lightningSound = document.getElementById('lightningSound');
 
 lightningSound.preload = 'auto';
 lightningSound.load();
+
+const scannerVoice = document.getElementById('scannerVoice');
+if (scannerVoice) {
+  scannerVoice.preload = 'auto';
+  scannerVoice.load();
+}
+
+const qrSuccessVoice = document.getElementById('qrSuccessVoice');
+if (qrSuccessVoice) {
+  qrSuccessVoice.preload = 'auto';
+  qrSuccessVoice.load();
+}
 
     function closeProfile() {
   if (!isProfileOpen) return;
@@ -3529,6 +3538,12 @@ async function loadCollectionCount() {
                 // --- 8. СКАНЕР ---
     function openScanner() {
       const addBtn = document.querySelector('.add-btn');
+      if (qrSuccessVoice && !qrSuccessVoice.paused) {
+  try {
+    qrSuccessVoice.pause();
+    qrSuccessVoice.currentTime = 0;
+  } catch {}
+}
       if (!addBtn) return;
       if (document.querySelector('.scanner-clone')) return; // уже открыто
 
@@ -3709,11 +3724,6 @@ const qrContext = qrCanvas.getContext('2d');
 });
 
     video.srcObject = scannerStream;
-await video.play();
-
-frame.classList.add('is-ready');
-
-video.srcObject = scannerStream;
 await video.play().catch(() => {});
 
 frame.classList.add('is-ready');
@@ -3723,13 +3733,10 @@ if (scannerVoice) {
   try {
     scannerVoice.pause();
     scannerVoice.currentTime = 0;
-    scannerVoice.volume = 0.9;   // при желании подрегулируйте
+    scannerVoice.volume = 0.9;
     scannerVoice.play().catch(() => {});
   } catch {}
 }
-
-qrDetected = false;
-qrScanFrame = requestAnimationFrame(scanQrCodeFrame);
 
 qrDetected = false;
 qrScanFrame = requestAnimationFrame(scanQrCodeFrame);
@@ -3848,9 +3855,19 @@ async function scanQrCodeFrame() {
 
       if (code && code.data) {
   qrDetected = true;
+
+  // 🔊 Звук успешного распознавания QR (любого)
+  if (qrSuccessVoice) {
+    try {
+      qrSuccessVoice.pause();
+      qrSuccessVoice.currentTime = 0;
+      qrSuccessVoice.volume = 0.9;
+      qrSuccessVoice.play().catch(() => {});
+    } catch {}
+  }
+
   stopScannerCamera();
 
-  // Передаём сырой код на страницу результата — она сама всё обработает
   handleQrResult(code.data.trim());
   content.querySelector('.scanner-close').click();
 
@@ -4049,6 +4066,13 @@ function closeQrResultPage() {
 
   clearTimeout(qrResultTimer);
   qrResultTimer = null;
+
+  if (qrSuccessVoice && !qrSuccessVoice.paused) {
+    try {
+      qrSuccessVoice.pause();
+      qrSuccessVoice.currentTime = 0;
+    } catch {}
+  }
 
   page.classList.remove('is-visible');
   page.classList.add('is-closing');
