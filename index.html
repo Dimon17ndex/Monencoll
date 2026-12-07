@@ -2257,6 +2257,9 @@
 <audio id="stickerNotFoundVoice" preload="auto">
   <source src="sounds/golos-3.mp3" type="audio/mpeg">
 </audio>
+<audio id="stickerNotFoundContinuationVoice" preload="auto">
+  <source src="sounds/golos-4.mp3" type="audio/mpeg">
+</audio>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
@@ -2576,6 +2579,12 @@ const stickerNotFoundVoice = document.getElementById('stickerNotFoundVoice');
 if (stickerNotFoundVoice) {
   stickerNotFoundVoice.preload = 'auto';
   stickerNotFoundVoice.load();
+}
+
+const stickerNotFoundContinuationVoice = document.getElementById('stickerNotFoundContinuationVoice');
+if (stickerNotFoundContinuationVoice) {
+  stickerNotFoundContinuationVoice.preload = 'auto';
+  stickerNotFoundContinuationVoice.load();
 }
 
     function closeProfile() {
@@ -3943,16 +3952,23 @@ const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwYDWnjJQf_47R5S9o1B
 
 let qrResultTimer = null; // <--- ДОБАВИТЬ ЭТУ СТРОКУ
 
+let stickerNotFoundChainTimer = null;
+
 function playStickerNotFoundVoice() {
   if (!stickerNotFoundVoice) return;
 
   // Останавливаем голос-2, если он ещё играет
-  if (qrSuccessVoice && !qrSuccessVoice.paused) {
-    try {
-      qrSuccessVoice.pause();
-      qrSuccessVoice.currentTime = 0;
-    } catch {}
-  }
+  [qrSuccessVoice, stickerNotFoundVoice, stickerNotFoundContinuationVoice].forEach(voice => {
+    if (voice && !voice.paused) {
+      try {
+        voice.pause();
+        voice.currentTime = 0;
+      } catch {}
+    }
+  });
+
+  clearTimeout(stickerNotFoundChainTimer);
+  stickerNotFoundChainTimer = null;
 
   try {
     stickerNotFoundVoice.pause();
@@ -3960,6 +3976,33 @@ function playStickerNotFoundVoice() {
     stickerNotFoundVoice.volume = 0.9;
     stickerNotFoundVoice.play().catch(() => {});
   } catch {}
+
+  // Когда голос-3 закончил — через 200 мс запускаем голос-4
+  const startContinuation = () => {
+    if (!stickerNotFoundContinuationVoice) return;
+    try {
+      stickerNotFoundContinuationVoice.pause();
+      stickerNotFoundContinuationVoice.currentTime = 0;
+      stickerNotFoundContinuationVoice.volume = 0.9;
+      stickerNotFoundContinuationVoice.play().catch(() => {});
+    } catch {}
+  };
+
+  const scheduleContinuation = () => {
+    clearTimeout(stickerNotFoundChainTimer);
+    stickerNotFoundChainTimer = setTimeout(() => {
+      stickerNotFoundChainTimer = null;
+      startContinuation();
+    }, 200);
+  };
+
+  // Если звук-3 уже закончился (кэш/очень короткий файл) — запускаем сразу
+  if (stickerNotFoundVoice.ended) {
+    scheduleContinuation();
+    return;
+  }
+
+  stickerNotFoundVoice.addEventListener('ended', scheduleContinuation, { once: true });
 }
 
 async function handleQrResult(rawCode) {
@@ -4101,19 +4144,19 @@ function closeQrResultPage() {
   clearTimeout(qrResultTimer);
   qrResultTimer = null;
 
-  if (qrSuccessVoice && !qrSuccessVoice.paused) {
-    try {
-      qrSuccessVoice.pause();
-      qrSuccessVoice.currentTime = 0;
-    } catch {}
-  }
+  // Останавливаем все голоса, которые могли играть
+  [qrSuccessVoice, stickerNotFoundVoice, stickerNotFoundContinuationVoice].forEach(voice => {
+    if (voice && !voice.paused) {
+      try {
+        voice.pause();
+        voice.currentTime = 0;
+      } catch {}
+    }
+  });
 
-  if (stickerNotFoundVoice && !stickerNotFoundVoice.paused) {
-    try {
-      stickerNotFoundVoice.pause();
-      stickerNotFoundVoice.currentTime = 0;
-    } catch {}
-  }
+  // И отменяем отложенный запуск голоса-4, если он ещё в очереди
+  clearTimeout(stickerNotFoundChainTimer);
+  stickerNotFoundChainTimer = null;
 
   if (stickerNotFoundVoice && !stickerNotFoundVoice.paused) {
     try {
