@@ -2254,6 +2254,9 @@
 <audio id="qrSuccessVoice" preload="auto">
   <source src="sounds/golos-2.mp3" type="audio/mpeg">
 </audio>
+<audio id="stickerNotFoundVoice" preload="auto">
+  <source src="sounds/golos-3.mp3" type="audio/mpeg">
+</audio>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
@@ -2567,6 +2570,12 @@ const qrSuccessVoice = document.getElementById('qrSuccessVoice');
 if (qrSuccessVoice) {
   qrSuccessVoice.preload = 'auto';
   qrSuccessVoice.load();
+}
+
+const stickerNotFoundVoice = document.getElementById('stickerNotFoundVoice');
+if (stickerNotFoundVoice) {
+  stickerNotFoundVoice.preload = 'auto';
+  stickerNotFoundVoice.load();
 }
 
     function closeProfile() {
@@ -3934,6 +3943,25 @@ const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwYDWnjJQf_47R5S9o1B
 
 let qrResultTimer = null; // <--- ДОБАВИТЬ ЭТУ СТРОКУ
 
+function playStickerNotFoundVoice() {
+  if (!stickerNotFoundVoice) return;
+
+  // Останавливаем голос-2, если он ещё играет
+  if (qrSuccessVoice && !qrSuccessVoice.paused) {
+    try {
+      qrSuccessVoice.pause();
+      qrSuccessVoice.currentTime = 0;
+    } catch {}
+  }
+
+  try {
+    stickerNotFoundVoice.pause();
+    stickerNotFoundVoice.currentTime = 0;
+    stickerNotFoundVoice.volume = 0.9;
+    stickerNotFoundVoice.play().catch(() => {});
+  } catch {}
+}
+
 async function handleQrResult(rawCode) {
   let page = document.querySelector('.qr-result-page');
   if (!page) return;
@@ -3966,6 +3994,9 @@ async function handleQrResult(rawCode) {
 
     if (!result.success) {
       text = result.message || 'Стикер не найден.';
+
+      // 🔊 Стикер не найден — звук-3
+      playStickerNotFoundVoice();
     } else {
       sticker = result.sticker;
       text = formatStickerText(sticker);
@@ -3973,6 +4004,9 @@ async function handleQrResult(rawCode) {
   } catch (e) {
     console.error(e);
     text = 'Не удалось получить данные стикера.';
+
+    // 🔊 Ошибка сети / запроса — тоже звук-3
+    playStickerNotFoundVoice();
   }
 
   // 2. Показываем результат
@@ -4071,6 +4105,20 @@ function closeQrResultPage() {
     try {
       qrSuccessVoice.pause();
       qrSuccessVoice.currentTime = 0;
+    } catch {}
+  }
+
+  if (stickerNotFoundVoice && !stickerNotFoundVoice.paused) {
+    try {
+      stickerNotFoundVoice.pause();
+      stickerNotFoundVoice.currentTime = 0;
+    } catch {}
+  }
+
+  if (stickerNotFoundVoice && !stickerNotFoundVoice.paused) {
+    try {
+      stickerNotFoundVoice.pause();
+      stickerNotFoundVoice.currentTime = 0;
     } catch {}
   }
 
