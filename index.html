@@ -1608,6 +1608,17 @@
       transition-delay: 0.3s;
     }
 
+    /* Когда контент скрывается (класс show-content убран) — без задержки */
+    .scanner-clone:not(.show-content) .scanner-content {
+      transition-delay: 0s;
+    }
+
+    /* Плавное затухание видео при закрытии */
+    .scanner-clone:not(.show-content) .scanner-camera-frame {
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
         /* Иконка в центре — когда контент показан, скрываем её плавно */
     .scanner-clone > svg {
       transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
@@ -3899,46 +3910,56 @@ async function scanQrCodeFrame() {
   qrScanFrame = requestAnimationFrame(scanQrCodeFrame);
 }
 
-      // 5. Закрытие — сцена разворачивается обратно
-        content.querySelector('.scanner-close').addEventListener('click', () => {
+      // 5. Закрытие — камера гаснет сразу, контент плавно, затем сжатие
+      let isClosing = false;
+
+      content.querySelector('.scanner-close').addEventListener('click', () => {
+        if (isClosing) return;
+        isClosing = true;
+
         clearTimeout(contentTimer);
         clearTimeout(scanStartTimer);
+
+        // 1. Камера и голоса — сразу и гарантированно
         stopScannerCamera();
 
-if (qrScanFrame) {
-  cancelAnimationFrame(qrScanFrame);
-  qrScanFrame = null;
-}
+        if (qrScanFrame) {
+          cancelAnimationFrame(qrScanFrame);
+          qrScanFrame = null;
+        }
 
-if (!qrDetected && qrResultTimer) {
-  clearTimeout(qrResultTimer);
-  qrResultTimer = null;
-}
+        if (!qrDetected && qrResultTimer) {
+          clearTimeout(qrResultTimer);
+          qrResultTimer = null;
+        }
 
-qrDetected = false;
+        qrDetected = false;
 
-        // Сжимаем двойник обратно
+        // 2. Плавно скрываем контент внутри клона
         clone.classList.remove('show-content');
-        clone.classList.remove('is-expanded');
-        clone.classList.remove('is-scanning');
-        clone.style.left = startLeft + 'px';
-        // top не менялся — возвращать не нужно
-        clone.style.width = rect.width + 'px';
-        clone.style.height = rect.height + 'px';
 
-                // Возвращаем интерфейс — ТАК ЖЕ, как при закрытии профиля
+        // 3. Через 450 мс (контент уже прозрачный) — сжимаем прямоугольник
         setTimeout(() => {
-          sheet.classList.remove('hidden');
-          photoLayer.classList.remove('hidden');
+          clone.classList.remove('is-expanded');
+          clone.classList.remove('is-scanning');
+          clone.style.left = startLeft + 'px';
+          clone.style.width = rect.width + 'px';
+          clone.style.height = rect.height + 'px';
 
-          mainScreen.style.opacity = '1';
-          mainScreen.style.pointerEvents = 'auto';
-        }, 150);
+          // 4. Возвращаем интерфейс — как при закрытии профиля
+          setTimeout(() => {
+            sheet.classList.remove('hidden');
+            photoLayer.classList.remove('hidden');
 
-        // Удаляем клон после завершения сжатия
-        setTimeout(() => {
-          clone.remove();
-        }, 600);
+            mainScreen.style.opacity = '1';
+            mainScreen.style.pointerEvents = 'auto';
+          }, 150);
+
+          // 5. Удаляем клон после завершения сжатия
+          setTimeout(() => {
+            clone.remove();
+          }, 600);
+        }, 450);
       });
     }
 
