@@ -2611,7 +2611,7 @@ if (scannerBling2) {
 
 // Таймеры цепочки: голос-1 → blyng-1 → blyng-2 (цикл)
 let scannerBlingStartTimer = null;
-let scannerBlingLoopTimer = null;
+let scannerBlingNextTimer = null;
 let scannerBlingActive = false;
 
 const stickerNotFoundVoice = document.getElementById('stickerNotFoundVoice');
@@ -3945,8 +3945,8 @@ function playScannerBling2Loop() {
     } catch {}
   }
 
-  // Запускаем строгий цикл ровно каждую 1 секунду (1000 мс)
-  let nextTime = performance.now() + 1000;
+  // Запускаем строгий цикл ровно каждые 0.5 секунды (500 мс)
+  let nextTime = performance.now() + 50;
 
   const loop = () => {
     if (!scannerBlingActive) return;
@@ -3955,23 +3955,20 @@ function playScannerBling2Loop() {
     if (now >= nextTime) {
       if (scannerBling2) {
         try {
-          // Если звук уже закончился — начинаем с нуля. Если играет — просто не трогаем.
           if (scannerBling2.ended) {
             scannerBling2.currentTime = 0;
             scannerBling2.play().catch(() => {});
           }
         } catch {}
       }
-      // Следующая точка запуска — ровно +1000 мс от ПРЕДЫДУЩЕЙ, чтобы не копилась ошибка
-      nextTime += 1000;
+      // Следующая точка — ровно +500 мс от предыдущей
+      nextTime += 50;
     }
     
-    // Вычисляем, сколько осталось до следующего тика, и ставим таймер
     const delay = Math.max(0, nextTime - performance.now());
     scannerBlingNextTimer = setTimeout(loop, delay);
   };
 
-  // Запускаем цикл
   const delay = Math.max(0, nextTime - performance.now());
   scannerBlingNextTimer = setTimeout(loop, delay);
 }
@@ -3986,7 +3983,7 @@ function startScannerBlingChain() {
       scannerBlingStartTimer = null;
       if (!scannerBlingActive) return;
       playScannerBling1ThenLoop();
-    }, 100); // 0.1 сек после конца golos-1
+    }, 10); // 0.1 сек после конца golos-1
   };
 
   if (scannerVoice) {
