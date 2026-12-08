@@ -3885,10 +3885,9 @@ const qrContext = qrCanvas.getContext('2d');
 function stopScannerBling() {
   scannerBlingActive = false;
   clearTimeout(scannerBlingStartTimer);
-  clearTimeout(scannerBlingLoopTimer);
-  clearInterval(scannerBlingLoopTimer);
+  clearTimeout(scannerBlingNextTimer);
   scannerBlingStartTimer = null;
-  scannerBlingLoopTimer = null;
+  scannerBlingNextTimer = null;
 
   [scannerBling1, scannerBling2].forEach(audio => {
     if (audio && !audio.paused) {
@@ -3912,25 +3911,14 @@ function playScannerBling1ThenLoop() {
     } catch {}
   }
 
-  // Когда blyng-1 закончится — ждем 0.1 сек и запускаем цикл blyng-2
+  // Ждем, пока blyng-1 доиграет, и только потом запускаем цикл blyng-2
   const startBling2 = () => {
     if (!scannerBlingActive) return;
-    scannerBlingLoopTimer = setTimeout(() => {
+    scannerBlingStartTimer = setTimeout(() => {
+      scannerBlingStartTimer = null;
       if (!scannerBlingActive) return;
       playScannerBling2Loop();
-      
-      // Запускаем четкий интервал каждые 300 мс (0.3 сек)
-      scannerBlingLoopTimer = setInterval(() => {
-        if (!scannerBlingActive) return;
-        if (scannerBling2) {
-          try {
-            scannerBling2.pause();
-            scannerBling2.currentTime = 0;
-            scannerBling2.play().catch(() => {});
-          } catch {}
-        }
-      }, 300);
-    }, 100); // 0.1 сек
+    }, 100); // 0.1 сек после конца blyng-1
   };
 
   if (scannerBling1) {
@@ -3947,7 +3935,7 @@ function playScannerBling1ThenLoop() {
 function playScannerBling2Loop() {
   if (!scannerBlingActive) return;
 
-  // Первый запуск blyng-2 (дальше его запускает setInterval)
+  // Запускаем blyng-2 первый раз
   if (scannerBling2) {
     try {
       scannerBling2.pause();
@@ -3956,13 +3944,42 @@ function playScannerBling2Loop() {
       scannerBling2.play().catch(() => {});
     } catch {}
   }
+
+  // Запускаем строгий цикл ровно каждую 1 секунду (1000 мс)
+  let nextTime = performance.now() + 1000;
+
+  const loop = () => {
+    if (!scannerBlingActive) return;
+
+    const now = performance.now();
+    if (now >= nextTime) {
+      if (scannerBling2) {
+        try {
+          // Если звук уже закончился — начинаем с нуля. Если играет — просто не трогаем.
+          if (scannerBling2.ended) {
+            scannerBling2.currentTime = 0;
+            scannerBling2.play().catch(() => {});
+          }
+        } catch {}
+      }
+      // Следующая точка запуска — ровно +1000 мс от ПРЕДЫДУЩЕЙ, чтобы не копилась ошибка
+      nextTime += 1000;
+    }
+    
+    // Вычисляем, сколько осталось до следующего тика, и ставим таймер
+    const delay = Math.max(0, nextTime - performance.now());
+    scannerBlingNextTimer = setTimeout(loop, delay);
+  };
+
+  // Запускаем цикл
+  const delay = Math.max(0, nextTime - performance.now());
+  scannerBlingNextTimer = setTimeout(loop, delay);
 }
 
 function startScannerBlingChain() {
   stopScannerBling();
   scannerBlingActive = true;
 
-  // Ждем, пока golos-1 полностью закончит играть, и только потом запускаем blyng-1
   const startBling1 = () => {
     if (!scannerBlingActive) return;
     scannerBlingStartTimer = setTimeout(() => {
