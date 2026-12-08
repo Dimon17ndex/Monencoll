@@ -3902,6 +3902,7 @@ function stopScannerBling() {
 function playScannerBling1ThenLoop() {
   if (!scannerBlingActive) return;
 
+  // 1. Запускаем blyng-1
   if (scannerBling1) {
     try {
       scannerBling1.pause();
@@ -3911,25 +3912,15 @@ function playScannerBling1ThenLoop() {
     } catch {}
   }
 
-  const startLoop = () => {
-    if (!scannerBlingActive) return;
-    scannerBlingLoopTimer = setTimeout(playScannerBling2Loop, 300);
-  };
-
-  if (scannerBling1) {
-    if (scannerBling1.ended) {
-      startLoop();
-    } else {
-      scannerBling1.addEventListener('ended', startLoop, { once: true });
-    }
-  } else {
-    startLoop();
-  }
+  // 2. Ждем ровно 100 мс (0,1 сек) и запускаем blyng-2
+  clearTimeout(scannerBlingLoopTimer);
+  scannerBlingLoopTimer = setTimeout(playScannerBling2Loop, 100);
 }
 
 function playScannerBling2Loop() {
   if (!scannerBlingActive) return;
 
+  // 1. Запускаем blyng-2
   if (scannerBling2) {
     try {
       scannerBling2.pause();
@@ -3939,20 +3930,9 @@ function playScannerBling2Loop() {
     } catch {}
   }
 
-  const scheduleNext = () => {
-    if (!scannerBlingActive) return;
-    scannerBlingLoopTimer = setTimeout(playScannerBling2Loop, 300);
-  };
-
-  if (scannerBling2) {
-    if (scannerBling2.ended) {
-      scheduleNext();
-    } else {
-      scannerBling2.addEventListener('ended', scheduleNext, { once: true });
-    }
-  } else {
-    scheduleNext();
-  }
+  // 2. Ждем ровно 300 мс (0,3 сек) и запускаем blyng-2 снова (цикл)
+  clearTimeout(scannerBlingLoopTimer);
+  scannerBlingLoopTimer = setTimeout(playScannerBling2Loop, 300);
 }
 
 function startScannerBlingChain() {
