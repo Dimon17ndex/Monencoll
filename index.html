@@ -3720,6 +3720,7 @@ let scannerStream = null;
 
 let qrScanFrame = null;
 let qrDetected = false;
+let isScannerClosing = false;
 
 const qrCanvas = document.createElement('canvas');
 const qrContext = qrCanvas.getContext('2d');
@@ -3744,77 +3745,97 @@ const qrContext = qrCanvas.getContext('2d');
 
     tempStream.getTracks().forEach(track => track.stop());
 
+    // Если пользователь закрыл сканер, пока ждали разрешение — выходим
+    if (isScannerClosing) return;
+
     scannerStream = await navigator.mediaDevices.getUserMedia({
-  video: {
-    facingMode: { ideal: 'environment' },
-    zoom: { ideal: 1 }
-  },
-  audio: false
-});
+      video: {
+        facingMode: { ideal: 'environment' },
+        zoom: { ideal: 1 }
+      },
+      audio: false
+    });
+
+    // Если закрыли, пока ждали поток — сразу гасим камеру
+    if (isScannerClosing) {
+      scannerStream.getTracks().forEach(track => track.stop());
+      scannerStream = null;
+      return;
+    }
 
     video.srcObject = scannerStream;
-await video.play().catch(() => {});
+    await video.play().catch(() => {});
 
-frame.classList.add('is-ready');
+    // Если закрыли, пока играло видео — гасим камеру
+    if (isScannerClosing) {
+      scannerStream.getTracks().forEach(track => track.stop());
+      scannerStream = null;
+      video.srcObject = null;
+      return;
+    }
 
-// 🔊 Голосовое приветствие при старте сканера
-if (scannerVoice) {
-  try {
-    scannerVoice.pause();
-    scannerVoice.currentTime = 0;
-    scannerVoice.volume = 0.9;
-    scannerVoice.play().catch(() => {});
-  } catch {}
-}
+    frame.classList.add('is-ready');
 
-qrDetected = false;
-qrScanFrame = requestAnimationFrame(scanQrCodeFrame);
+    // 🔊 Голосовое приветствие при старте сканера
+    if (scannerVoice) {
+      try {
+        scannerVoice.pause();
+        scannerVoice.currentTime = 0;
+        scannerVoice.volume = 0.9;
+        scannerVoice.play().catch(() => {});
+      } catch {}
+    }
 
+    qrDetected = false;
+    qrScanFrame = requestAnimationFrame(scanQrCodeFrame);
 
-// Фонарик
-const flashlightButton = content.querySelector('.scanner-flashlight-button');
-const cameraTrack = scannerStream.getVideoTracks()[0];
+    // Фонарик
+    const flashlightButton = content.querySelector('.scanner-flashlight-button');
+    const cameraTrack = scannerStream.getVideoTracks()[0];
 
-const capabilities = cameraTrack.getCapabilities
-  ? cameraTrack.getCapabilities()
-  : {};
+    const capabilities = cameraTrack.getCapabilities
+      ? cameraTrack.getCapabilities()
+      : {};
 
-flashlightButton.classList.add('is-visible');
+    flashlightButton.classList.add('is-visible');
 
-let flashlightOn = false;
+    let flashlightOn = false;
 
-if (!capabilities.torch) {
-  flashlightButton.textContent = 'Фонарик не поддерживается';
-  flashlightButton.disabled = true;
-  flashlightButton.classList.add('is-unavailable');
-} else {
-  flashlightButton.addEventListener('click', async () => {
-    try {
-      const nextState = !flashlightOn;
-
-      await cameraTrack.applyConstraints({
-        advanced: [{ torch: nextState }]
-      });
-
-      flashlightOn = nextState;
-
-      flashlightButton.textContent = flashlightOn
-        ? 'Выключить фонарик'
-        : 'Включить фонарик';
-
-      flashlightButton.classList.toggle('is-active', flashlightOn);
-
-    } catch (error) {
-      flashlightButton.textContent = 'Фонарик недоступен';
+    if (!capabilities.torch) {
+      flashlightButton.textContent = 'Фонарик не поддерживается';
       flashlightButton.disabled = true;
       flashlightButton.classList.add('is-unavailable');
+    } else {
+      flashlightButton.addEventListener('click', async () => {
+        try {
+          const nextState = !flashlightOn;
 
-      console.error('Ошибка фонарика:', error);
+          await cameraTrack.applyConstraints({
+            advanced: [{ torch: nextState }]
+          });
+
+          flashlightOn = nextState;
+
+          flashlightButton.textContent = flashlightOn
+            ? 'Выключить фонарик'
+            : 'Включить фонарик';
+
+          flashlightButton.classList.toggle('is-active', flashlightOn);
+
+        } catch (error) {
+          flashlightButton.textContent = 'Фонарик недоступен';
+          flashlightButton.disabled = true;
+          flashlightButton.classList.add('is-unavailable');
+
+          console.error('Ошибка фонарика:', error);
+        }
+      });
     }
-  });
-}
 
-    } catch (error) {
+  } catch (error) {
+    // Если закрыли — не показываем ошибку, просто выходим
+    if (isScannerClosing) return;
+
     frame.classList.add('has-error');
 
     placeholder.textContent =
@@ -3917,11 +3938,22 @@ async function scanQrCodeFrame() {
         if (isClosing) return;
         isClosing = true;
 
+        // Помечаем сканер закрытым — startScannerCamera увидит это после await
+        isScannerClosing = true;
+
         clearTimeout(contentTimer);
         clearTimeout(scanStartTimer);
 
         // 1. Камера и голоса — сразу и гарантированно
         stopScannerCamera();
+
+        // Останавливаем голос-1 на случай, если он ещё играет
+        if (scannerVoice && !scannerVoice.paused) {
+          try {
+            scannerVoice.pause();
+            scannerVoice.currentTime = 0;
+          } catch {}
+        }
 
         if (qrScanFrame) {
           cancelAnimationFrame(qrScanFrame);
