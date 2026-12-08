@@ -2271,6 +2271,12 @@
 <audio id="stickerNotFoundContinuationVoice" preload="auto">
   <source src="sounds/golos-4.mp3" type="audio/mpeg">
 </audio>
+<audio id="scannerBling1" preload="auto">
+  <source src="sounds/blyng-1.mp3" type="audio/mpeg">
+</audio>
+<audio id="scannerBling2" preload="auto">
+  <source src="sounds/blyng-2.mp3" type="audio/mpeg">
+</audio>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
@@ -2585,6 +2591,23 @@ if (qrSuccessVoice) {
   qrSuccessVoice.preload = 'auto';
   qrSuccessVoice.load();
 }
+
+const scannerBling1 = document.getElementById('scannerBling1');
+if (scannerBling1) {
+  scannerBling1.preload = 'auto';
+  scannerBling1.load();
+}
+
+const scannerBling2 = document.getElementById('scannerBling2');
+if (scannerBling2) {
+  scannerBling2.preload = 'auto';
+  scannerBling2.load();
+}
+
+// Таймеры цепочки: голос-1 → blyng-1 → blyng-2 (цикл)
+let scannerBlingStartTimer = null;
+let scannerBlingLoopTimer = null;
+let scannerBlingActive = false;
 
 const stickerNotFoundVoice = document.getElementById('stickerNotFoundVoice');
 if (stickerNotFoundVoice) {
@@ -3567,14 +3590,21 @@ async function loadCollectionCount() {
                 // --- 8. СКАНЕР ---
     function openScanner() {
       const addBtn = document.querySelector('.add-btn');
-      if (qrSuccessVoice && !qrSuccessVoice.paused) {
-  try {
-    qrSuccessVoice.pause();
-    qrSuccessVoice.currentTime = 0;
-  } catch {}
-}
       if (!addBtn) return;
       if (document.querySelector('.scanner-clone')) return; // уже открыто
+
+      isScannerClosing = false;
+
+      // Сбрасываем звуки от предыдущего сканирования
+      [qrSuccessVoice, scannerBling1, scannerBling2].forEach(audio => {
+        if (audio && !audio.paused) {
+          try {
+            audio.pause();
+            audio.currentTime = 0;
+          } catch {}
+        }
+      });
+      stopScannerBling();
 
       const rect = addBtn.getBoundingClientRect();
       const appRect = document.querySelector('.app').getBoundingClientRect();
@@ -3786,6 +3816,9 @@ const qrContext = qrCanvas.getContext('2d');
       } catch {}
     }
 
+    // 🔊 Цепочка: 100 мс → blyng-1 → 300 мс → blyng-2 (цикл)
+    startScannerBlingChain();
+
     qrDetected = false;
     qrScanFrame = requestAnimationFrame(scanQrCodeFrame);
 
@@ -3845,6 +3878,91 @@ const qrContext = qrCanvas.getContext('2d');
   }
 }
 
+function stopScannerBling() {
+  scannerBlingActive = false;
+  clearTimeout(scannerBlingStartTimer);
+  clearTimeout(scannerBlingLoopTimer);
+  scannerBlingStartTimer = null;
+  scannerBlingLoopTimer = null;
+
+  [scannerBling1, scannerBling2].forEach(audio => {
+    if (audio && !audio.paused) {
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+      } catch {}
+    }
+  });
+}
+
+function playScannerBling1ThenLoop() {
+  if (!scannerBlingActive) return;
+
+  if (scannerBling1) {
+    try {
+      scannerBling1.pause();
+      scannerBling1.currentTime = 0;
+      scannerBling1.volume = 0.8;
+      scannerBling1.play().catch(() => {});
+    } catch {}
+  }
+
+  const startLoop = () => {
+    if (!scannerBlingActive) return;
+    scannerBlingLoopTimer = setTimeout(playScannerBling2Loop, 300);
+  };
+
+  if (scannerBling1) {
+    if (scannerBling1.ended) {
+      startLoop();
+    } else {
+      scannerBling1.addEventListener('ended', startLoop, { once: true });
+    }
+  } else {
+    startLoop();
+  }
+}
+
+function playScannerBling2Loop() {
+  if (!scannerBlingActive) return;
+
+  if (scannerBling2) {
+    try {
+      scannerBling2.pause();
+      scannerBling2.currentTime = 0;
+      scannerBling2.volume = 0.8;
+      scannerBling2.play().catch(() => {});
+    } catch {}
+  }
+
+  const scheduleNext = () => {
+    if (!scannerBlingActive) return;
+    scannerBlingLoopTimer = setTimeout(playScannerBling2Loop, 300);
+  };
+
+  if (scannerBling2) {
+    if (scannerBling2.ended) {
+      scheduleNext();
+    } else {
+      scannerBling2.addEventListener('ended', scheduleNext, { once: true });
+    }
+  } else {
+    scheduleNext();
+  }
+}
+
+function startScannerBlingChain() {
+  stopScannerBling();
+  scannerBlingActive = true;
+
+  scannerBlingStartTimer = setTimeout(() => {
+    scannerBlingStartTimer = null;
+    playScannerBling1ThenLoop();
+  }, 100);
+}
+
+function stopScannerCamera() {
+
 function stopScannerCamera() {
   if (scannerStream) {
     scannerStream.getTracks().forEach(track => track.stop());
@@ -3857,6 +3975,9 @@ function stopScannerCamera() {
       scannerVoice.currentTime = 0;
     } catch {}
   }
+
+  // Останавливаем цепочку blyng-1 → blyng-2 (цикл)
+  stopScannerBling();
 }
 
 async function scanQrCodeFrame() {
@@ -3936,7 +4057,7 @@ async function scanQrCodeFrame() {
 
       content.querySelector('.scanner-close').addEventListener('click', () => {
         if (isClosing) return;
-        isClosing = true;
+        isClosing = true; 
 
         // Помечаем сканер закрытым — startScannerCamera увидит это после await
         isScannerClosing = true;
@@ -3946,6 +4067,7 @@ async function scanQrCodeFrame() {
 
         // 1. Камера и голоса — сразу и гарантированно
         stopScannerCamera();
+        stopScannerBling();
 
         // Останавливаем голос-1 на случай, если он ещё играет
         if (scannerVoice && !scannerVoice.paused) {
