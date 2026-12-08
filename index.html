@@ -2283,6 +2283,11 @@
   <script>
     // --- 1. МОЛНИИ ---
     const layer = document.getElementById('bgLightning');
+
+    // Ссылки на внешние сервисы — объявляем ДО всего остального
+    const CLAIM_FUNCTION_URL = 'https://cjzevvwkhkcedamckcqw.supabase.co/functions/v1/monencoll-claim-sticker';
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwYDWnjJQf_47R5S9o1BUQ_iBSlwluFNwZYJHYYwOjzro9Ub2qMCkc02tASwvU2Lr6HJQ/exec';
+
     const boltSvg = `
       <svg viewBox="-6 0 36 24" xmlns="http://www.w3.org/2000/svg">
         <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/>
@@ -2620,6 +2625,12 @@ if (stickerNotFoundContinuationVoice) {
   stickerNotFoundContinuationVoice.preload = 'auto';
   stickerNotFoundContinuationVoice.load();
 }
+
+// Переменные сканера — глобальные, чтобы не было TDZ
+let scannerStream = null;
+let qrScanFrame = null;
+let qrDetected = false;
+let isScannerClosing = false;
 
     function closeProfile() {
   if (!isProfileOpen) return;
@@ -3745,13 +3756,6 @@ document.body.appendChild(qrResultPage);
         startScannerCamera();
       }, 200 + 550 + 1000);
 
-      
-let scannerStream = null;
-
-let qrScanFrame = null;
-let qrDetected = false;
-let isScannerClosing = false;
-
 const qrCanvas = document.createElement('canvas');
 const qrContext = qrCanvas.getContext('2d');
 
@@ -4118,10 +4122,6 @@ async function scanQrCodeFrame() {
     // ==========================================
 // НОВАЯ ЛОГИКА РЕЗУЛЬТАТА СКАНИРОВАНИЯ
 // ==========================================
-
-// ВСТАВЬТЕ ВАШИ ССЫЛКИ СЮДА:
-const CLAIM_FUNCTION_URL = 'https://cjzevvwkhkcedamckcqw.supabase.co/functions/v1/monencoll-claim-sticker';
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwYDWnjJQf_47R5S9o1BUQ_iBSlwluFNwZYJHYYwOjzro9Ub2qMCkc02tASwvU2Lr6HJQ/exec';
 
 let qrResultTimer = null; // <--- ДОБАВИТЬ ЭТУ СТРОКУ
 
