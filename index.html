@@ -3962,8 +3962,6 @@ function startScannerBlingChain() {
 }
 
 function stopScannerCamera() {
-
-function stopScannerCamera() {
   if (scannerStream) {
     scannerStream.getTracks().forEach(track => track.stop());
     scannerStream = null;
