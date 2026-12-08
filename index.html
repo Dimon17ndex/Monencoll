@@ -3886,6 +3886,7 @@ function stopScannerBling() {
   scannerBlingActive = false;
   clearTimeout(scannerBlingStartTimer);
   clearTimeout(scannerBlingLoopTimer);
+  clearInterval(scannerBlingLoopTimer);
   scannerBlingStartTimer = null;
   scannerBlingLoopTimer = null;
 
@@ -3902,7 +3903,6 @@ function stopScannerBling() {
 function playScannerBling1ThenLoop() {
   if (!scannerBlingActive) return;
 
-  // 1. Запускаем blyng-1
   if (scannerBling1) {
     try {
       scannerBling1.pause();
@@ -3912,15 +3912,42 @@ function playScannerBling1ThenLoop() {
     } catch {}
   }
 
-  // 2. Ждем ровно 100 мс (0,1 сек) и запускаем blyng-2
-  clearTimeout(scannerBlingLoopTimer);
-  scannerBlingLoopTimer = setTimeout(playScannerBling2Loop, 100);
+  // Когда blyng-1 закончится — ждем 0.1 сек и запускаем цикл blyng-2
+  const startBling2 = () => {
+    if (!scannerBlingActive) return;
+    scannerBlingLoopTimer = setTimeout(() => {
+      if (!scannerBlingActive) return;
+      playScannerBling2Loop();
+      
+      // Запускаем четкий интервал каждые 300 мс (0.3 сек)
+      scannerBlingLoopTimer = setInterval(() => {
+        if (!scannerBlingActive) return;
+        if (scannerBling2) {
+          try {
+            scannerBling2.pause();
+            scannerBling2.currentTime = 0;
+            scannerBling2.play().catch(() => {});
+          } catch {}
+        }
+      }, 300);
+    }, 100); // 0.1 сек
+  };
+
+  if (scannerBling1) {
+    if (scannerBling1.ended) {
+      startBling2();
+    } else {
+      scannerBling1.addEventListener('ended', startBling2, { once: true });
+    }
+  } else {
+    startBling2();
+  }
 }
 
 function playScannerBling2Loop() {
   if (!scannerBlingActive) return;
 
-  // 1. Запускаем blyng-2
+  // Первый запуск blyng-2 (дальше его запускает setInterval)
   if (scannerBling2) {
     try {
       scannerBling2.pause();
@@ -3929,20 +3956,31 @@ function playScannerBling2Loop() {
       scannerBling2.play().catch(() => {});
     } catch {}
   }
-
-  // 2. Ждем ровно 300 мс (0,3 сек) и запускаем blyng-2 снова (цикл)
-  clearTimeout(scannerBlingLoopTimer);
-  scannerBlingLoopTimer = setTimeout(playScannerBling2Loop, 300);
 }
 
 function startScannerBlingChain() {
   stopScannerBling();
   scannerBlingActive = true;
 
-  scannerBlingStartTimer = setTimeout(() => {
-    scannerBlingStartTimer = null;
-    playScannerBling1ThenLoop();
-  }, 100);
+  // Ждем, пока golos-1 полностью закончит играть, и только потом запускаем blyng-1
+  const startBling1 = () => {
+    if (!scannerBlingActive) return;
+    scannerBlingStartTimer = setTimeout(() => {
+      scannerBlingStartTimer = null;
+      if (!scannerBlingActive) return;
+      playScannerBling1ThenLoop();
+    }, 100); // 0.1 сек после конца golos-1
+  };
+
+  if (scannerVoice) {
+    if (scannerVoice.ended) {
+      startBling1();
+    } else {
+      scannerVoice.addEventListener('ended', startBling1, { once: true });
+    }
+  } else {
+    startBling1();
+  }
 }
 
 function stopScannerCamera() {
