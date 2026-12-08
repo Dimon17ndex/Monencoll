@@ -3911,14 +3911,13 @@ function playScannerBling1ThenLoop() {
     } catch {}
   }
 
-  // Ждем, пока blyng-1 доиграет, и только потом запускаем цикл blyng-2
   const startBling2 = () => {
     if (!scannerBlingActive) return;
     scannerBlingStartTimer = setTimeout(() => {
       scannerBlingStartTimer = null;
       if (!scannerBlingActive) return;
       playScannerBling2Loop();
-    }, 100); // 0.1 сек после конца blyng-1
+    }, 5); // БЫЛО 50 (или 100), СТАЛО 20
   };
 
   if (scannerBling1) {
@@ -3935,18 +3934,17 @@ function playScannerBling1ThenLoop() {
 function playScannerBling2Loop() {
   if (!scannerBlingActive) return;
 
-  // Запускаем blyng-2 первый раз
-  if (scannerBling2) {
-    try {
-      scannerBling2.pause();
-      scannerBling2.currentTime = 0;
-      scannerBling2.volume = 0.8;
-      scannerBling2.play().catch(() => {});
-    } catch {}
-  }
+       if (scannerBling2) {
+        try {
+          // Жесткий обрыв и перезапуск
+          scannerBling2.pause(); 
+          scannerBling2.currentTime = 0;
+          scannerBling2.play().catch(() => {});
+        } catch {}
+      }
 
-  // Запускаем строгий цикл ровно каждые 0.5 секунды (500 мс)
-  let nextTime = performance.now() + 50;
+  // Ставим интервал 300 мс
+  let nextTime = performance.now() + 300;
 
   const loop = () => {
     if (!scannerBlingActive) return;
@@ -3961,8 +3959,8 @@ function playScannerBling2Loop() {
           }
         } catch {}
       }
-      // Следующая точка — ровно +500 мс от предыдущей
-      nextTime += 50;
+      // Каждый следующий повтор ровно через 300 мс
+      nextTime += 300;
     }
     
     const delay = Math.max(0, nextTime - performance.now());
@@ -3983,7 +3981,7 @@ function startScannerBlingChain() {
       scannerBlingStartTimer = null;
       if (!scannerBlingActive) return;
       playScannerBling1ThenLoop();
-    }, 10); // 0.1 сек после конца golos-1
+    }, 20); // БЫЛО 50, СТАЛО 20 (0.02 сек)
   };
 
   if (scannerVoice) {
