@@ -54,7 +54,7 @@
     /* --- МОЛНИИ --- */
     .bg-lightning {
       position: absolute;
-      inset: 0;
+      inset: -45px;
       pointer-events: none;
       z-index: 0;
       overflow: hidden;
@@ -2247,6 +2247,81 @@
 .qr-result-info-box:has(.qr-result-sticker-image.is-visible) .qr-result-text {
   display: none;
 }
+
+/* Молнии внутри прямоугольника результата */
+.qr-result-lightning {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+
+.qr-bolt-pattern {
+  position: absolute;
+
+  width: 180%;
+  height: 180%;
+
+  left: 50%;
+  top: 50%;
+
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(7, 1fr);
+  place-items: center;
+
+  padding: 12px;
+  pointer-events: none;
+  z-index: 0;
+
+  transform: translate(-50%, -50%) rotate(25deg);
+animation: qrBoltPatternMove 30s ease-in-out infinite;
+}
+
+@keyframes qrBoltPatternMove {
+  0% {
+    transform: translate(-50%, -50%) translate(0, 0) rotate(25deg);
+  }
+  25% {
+    transform: translate(-50%, -50%) translate(35px, 0) rotate(25deg);
+  }
+  50% {
+    transform: translate(-50%, -50%) translate(0, 35px) rotate(25deg);
+  }
+  75% {
+    transform: translate(-50%, -50%) translate(-35px, 0) rotate(25deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) translate(0, 0) rotate(25deg);
+  }
+}
+
+.qr-bolt-pattern svg {
+  width: 42px;
+  height: 52px;
+  fill: #ffffff;
+  opacity: 0.13;
+}
+
+.qr-result-lightning.is-visible {
+  opacity: 1;
+}
+
+.qr-result-lightning .bolt {
+  position: absolute;
+  will-change: transform;
+  display: none;
+}
+
+.qr-result-lightning svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  fill: #ffffff;
+}
   </style>
 
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
@@ -2539,7 +2614,11 @@
 
       <!-- 2. Большой прямоугольник с информацией -->
       <div class="qr-result-info-box">
-        <img src="images/object/Green Monster Energy.png" alt="Стикер" class="qr-result-sticker-image" id="qrStickerImage">
+  <div class="qr-result-lightning" id="qrResultLightning">
+  <div class="qr-bolt-pattern" id="qrBoltPattern"></div>
+</div>
+
+  <img src="images/object/Green Monster Energy.png" alt="Стикер" class="qr-result-sticker-image" id="qrStickerImage">
         <div class="qr-result-sticker-name" id="qrStickerName"></div>
         <div class="qr-result-text"></div>
       </div>
@@ -2638,6 +2717,79 @@
         this.draw();
       }
     }
+
+// Молнии на странице результата сканирования
+const qrLightningLayer = document.getElementById('qrResultLightning');
+const qrBoltPattern = document.getElementById('qrBoltPattern');
+
+if (qrBoltPattern) {
+  for (let i = 0; i < 35; i++) {
+    const bolt = document.createElementNS(
+      'http://www.w3.org/2000/svg',
+      'svg'
+    );
+
+    bolt.setAttribute('viewBox', '0 0 24 32');
+
+    bolt.innerHTML = `
+      <path d="M14 1L3 18h7l-1 13 12-19h-8z"/>
+    `;
+
+    qrBoltPattern.appendChild(bolt);
+  }
+}
+const qrBolts = [];
+
+if (qrLightningLayer) {
+  for (let i = 0; i < 25; i++) {
+    const bolt = new Bolt(qrLightningLayer);
+
+    bolt.size = 28 + Math.random() * 30;
+    bolt.el.style.width = bolt.size + 'px';
+    bolt.el.style.height = bolt.size + 'px';
+    bolt.el.style.opacity = 0.12 + Math.random() * 0.16;
+
+    bolt.x = Math.random() * qrLightningLayer.clientWidth;
+    bolt.y = Math.random() * qrLightningLayer.clientHeight;
+
+    bolt.vx *= 1.8;
+    bolt.vy *= 1.8;
+
+    bolt.draw();
+    qrBolts.push(bolt);
+  }
+}
+
+let qrBoltsAnimationId = null;
+
+function animateQrBolts() {
+  for (const bolt of qrBolts) {
+    bolt.update();
+  }
+
+  qrBoltsAnimationId = requestAnimationFrame(animateQrBolts);
+}
+
+function showQrLightning() {
+  if (!qrLightningLayer) return;
+
+  qrLightningLayer.classList.add('is-visible');
+
+  if (qrBoltsAnimationId === null) {
+    animateQrBolts();
+  }
+}
+
+function hideQrLightning() {
+  if (!qrLightningLayer) return;
+
+  qrLightningLayer.classList.remove('is-visible');
+
+  if (qrBoltsAnimationId !== null) {
+    cancelAnimationFrame(qrBoltsAnimationId);
+    qrBoltsAnimationId = null;
+  }
+}
 
     const bolts = [];
     const COUNT = 40;
@@ -4605,7 +4757,8 @@ function playStickerNotFoundVoice() {
   stickerNotFoundVoice.addEventListener('ended', scheduleContinuation, { once: true });
 }
 
-async function handleQrResult(rawCode) {
+async function handleQrResult(rawCode) { 
+  hideQrLightning();
   let page = document.querySelector('.qr-result-page');
   if (!page) return;
 
@@ -4690,9 +4843,10 @@ async function handleQrResult(rawCode) {
       if (stickerImg) {
         stickerImg.src = 'images/object/Green Monster Energy.png';
         qrStickerImageTimer = setTimeout(() => {
-          stickerImg.classList.add('is-visible');
-          qrStickerImageTimer = null;
-        }, 450);
+  stickerImg.classList.add('is-visible');
+  showQrLightning();
+  qrStickerImageTimer = null;
+}, 450);
       }
 
       if (infoBox) infoBox.classList.add('has-sticker'); // включаем тень
