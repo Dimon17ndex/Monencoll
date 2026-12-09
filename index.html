@@ -1984,6 +1984,82 @@
   opacity: 1;
 }
 
+        /* --- ПЛАВАЮЩИЕ КНОПКИ ТЕСТИРОВАНИЯ --- */
+    .dev-buttons {
+      position: fixed;
+      bottom: 16px;
+      left: 16px; /* Разместим слева, чтобы не мешать сканеру */
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 2000; /* Поверх всего интерфейса */
+    }
+
+    .dev-btn {
+      background: #242424;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      transition: all 0.2s;
+    }
+
+    .dev-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* --- СПИСОК КОЛЛЕКЦИИ --- */
+    .collection-empty {
+      font-size: 14px;
+      color: #b0b0b0;
+      text-align: center;
+      margin-top: 20px;
+    }
+
+        /* Сетка 3 колонки */
+    .collection-list {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr); /* ровно 3 колонки */
+      gap: 8px;
+      width: 100%;
+      max-width: 340px;
+      margin: 0 auto;
+      padding: 0 4px;
+    }
+
+    /* Сам квадратик */
+    .collection-item {
+      aspect-ratio: 1 / 1; /* строго квадрат */
+      background: linear-gradient(145deg, #2a2a2a, #1c1c1c);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      color: #fff;
+      font-family: system-ui, sans-serif;
+      font-size: 11px;
+      line-height: 1.2;
+      text-align: center;
+      overflow: hidden;
+      word-break: break-word;
+    }
+
+    .collection-item-title {
+      font-weight: 700;
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+
+    .collection-item-meta {
+      color: #b0b0b0;
+      font-size: 12px;
+    }
   </style>
 
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
@@ -2237,15 +2313,16 @@
     <!-- ВЫНЕСЕННЫЕ ЭЛЕМЕНТЫ -->
     <div class="overlay" id="overlay"></div>
 
-    <div class="bottom-sheet" id="bottomSheet">
+        <div class="bottom-sheet" id="bottomSheet">
       <div class="close-btn" id="closeBtn">
         <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
           <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
         </svg>
       </div>
-      <div class="extra-content">
-        <p>Здесь будет отображаться список всех собранных наклеек Monster Energy.</p>
-        <p>Нажмите на крестик, чтобы свернуть панель.</p>
+      <div class="extra-content" id="collectionContent">
+        <!-- Сюда будет вставляться список или заглушка -->
+        <p class="collection-empty" id="collectionEmpty">У вас пока нет стикеров и ивентов</p>
+        <div class="collection-list" id="collectionList"></div>
       </div>
     </div>
 
@@ -2255,6 +2332,27 @@
       </div>
     </div>
   </div>
+
+
+    <!-- ПЛАВАЮЩИЕ КНОПКИ ТЕСТИРОВАНИЯ -->
+    <div class="dev-buttons" id="devButtons">
+      <button class="dev-btn" id="btnTestR">Текст (R)</button>
+      <button class="dev-btn" id="btnTestT">ST-001 (T)</button>
+    </div>
+
+    <!-- ГЛОБАЛЬНАЯ СТРАНИЦА РЕЗУЛЬТАТА -->
+    <div class="qr-result-page" id="globalQrResultPage">
+      <div class="qr-result-loader">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+      <div class="qr-result-text"></div>
+      <button class="qr-result-claim" type="button" hidden>Добавить в коллекцию</button>
+      <button class="qr-result-close" type="button">Закрыть</button>
+    </div>
+
+
 
 <audio id="lightningSound" preload="auto">
   <source src="sounds/lightning.mp3" type="audio/mpeg">
@@ -2681,14 +2779,16 @@ let isScannerClosing = false;
       if (!sheet.classList.contains('open')) {
         sheet.classList.add('open');
         overlay.classList.add('active');
+        fetchCollectionFromServer()
       }
     });
 
-    photoContainer.addEventListener('click', (e) => {
+        photoContainer.addEventListener('click', (e) => {
       e.stopPropagation();
       if (!sheet.classList.contains('open') && !isProfileOpen) {
         sheet.classList.add('open');
         overlay.classList.add('active');
+        fetchCollectionFromServer()
       }
     });
 
@@ -3336,6 +3436,7 @@ const password = authPassword.value;
           startGuestIntro();
         });
       }
+     fetchCollectionFromServer()
     }
 
 // --- КОЛИЧЕСТВО СТИКЕРОВ В КОЛЛЕКЦИИ ---
@@ -3598,6 +3699,105 @@ async function loadCollectionCount() {
       requestAnimationFrame(frame);
     }
 
+// ==========================================
+// КОЛЛЕКЦИЯ: СТИКЕРЫ И ИВЕНТЫ
+// ==========================================
+const COLLECTION_STORAGE_KEY = 'monencoll_collection_';
+
+function getCollection() {
+  const userId = currentSession?.user?.id;
+  if (!userId) return { stickers: [], events: [] };
+  try {
+    const raw = localStorage.getItem(COLLECTION_STORAGE_KEY + userId);
+    return raw ? JSON.parse(raw) : { stickers: [], events: [] };
+  } catch {
+    return { stickers: [], events: [] };
+  }
+}
+
+function saveCollection(collection) {
+  const userId = currentSession?.user?.id;
+  if (!userId) return;
+  try {
+    localStorage.setItem(COLLECTION_STORAGE_KEY + userId, JSON.stringify(collection));
+  } catch {}
+}
+
+function renderCollection() {
+  const listEl = document.getElementById('collectionList');
+  const emptyEl = document.getElementById('collectionEmpty');
+  if (!listEl || !emptyEl) return;
+
+  const collection = getCollection();
+  const hasStickers = collection.stickers && collection.stickers.length > 0;
+  const hasEvents = collection.events && collection.events.length > 0;
+
+  listEl.innerHTML = '';
+
+  if (!hasStickers && !hasEvents) {
+    emptyEl.style.display = 'block';
+    return;
+  }
+
+  emptyEl.style.display = 'none';
+
+  // Собираем всё вместе (стикеры + ивенты)
+  const allItems = [
+    ...(collection.stickers || []).map(s => ({ ...s, kind: 'sticker' })),
+    ...(collection.events || []).map(e => ({ ...e, kind: 'event' }))
+  ];
+
+  // СОРТИРОВКА: сначала самые новые (по scannedAt), старые — в конце.
+  allItems.sort((a, b) => (b.scannedAt || 0) - (a.scannedAt || 0));
+
+  // Отрисовка
+  allItems.forEach(item => {
+    const el = document.createElement('div');
+    el.className = 'collection-item';
+
+    // Внутрь квадратика просто вставляем название
+    el.textContent = item.name || (item.kind === 'sticker' ? 'Стикер' : 'Ивент');
+
+    listEl.appendChild(el);
+  });
+}
+
+async function fetchCollectionFromServer() {
+  const user = currentSession?.user;
+  if (!user) {
+    renderCollection();
+    return;
+  }
+
+  try {
+    // Запрашиваем список стикеров пользователя
+    const res = await fetch(SCRIPT_URL + '?list=' + encodeURIComponent(user.id));
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+
+    if (data.success && Array.isArray(data.stickers)) {
+      // Преобразуем ответ сервера в наш формат
+      const collection = {
+        stickers: data.stickers.map(s => ({
+          id: s.id || '',
+          name: s.name || ('Стикер ' + (s.id || '')),
+          type: s.type || '—',
+          rarity: s.rarity || '—',
+          scannedAt: Number(s.scannedAt || s.timestamp || 0)
+        })),
+        events: [] // Пока ивентов с сервера нет
+      };
+
+      saveCollection(collection);
+    }
+  } catch (e) {
+    console.warn('Не удалось загрузить коллекцию с сервера:', e);
+  }
+
+  // В любом случае (успех или ошибка) — показываем то, что есть в localStorage
+  renderCollection();
+}
+
                 // --- 8. СКАНЕР ---
     function openScanner() {
       const addBtn = document.querySelector('.add-btn');
@@ -3694,22 +3894,7 @@ async function loadCollectionCount() {
 
       document.body.appendChild(clone);
 
-// --- Отдельная страница результата QR ---
-const qrResultPage = document.createElement('div');
-qrResultPage.className = 'qr-result-page';
 
-qrResultPage.innerHTML = `
-  <div class="qr-result-loader">
-    <span></span>
-    <span></span>
-    <span></span>
-  </div>
-  <div class="qr-result-text"></div>
-  <button class="qr-result-claim" type="button" hidden>Добавить в коллекцию</button>
-  <button class="qr-result-close" type="button">Закрыть</button>
-`;
-
-document.body.appendChild(qrResultPage);
 
             // ─────────────────────────────────────────────
       // 2. Прячем интерфейс — ТАК ЖЕ, как при открытии профиля
@@ -4326,8 +4511,29 @@ async function claimSticker(stickerId, btn, textEl) {
     if (result.success) {
       btn.textContent = 'Добавлено ✓';
       btn.classList.remove('is-visible');
-      launchConfetti(); // Ваша функция конфетти
-      loadCollectionCount();  
+      launchConfetti();
+      loadCollectionCount();
+
+      // Сохраняем стикер в локальную коллекцию
+      if (stickerId) {
+        const collection = getCollection();
+        const alreadyHas = (collection.stickers || []).some(s => s.id === stickerId);
+        if (!alreadyHas) {
+          // Пытаемся взять реальные данные стикера, если функция claimSticker
+          // получила их (result.sticker). Если нет — используем ID.
+          const realSticker = result.sticker || {};
+          collection.stickers = collection.stickers || [];
+          collection.stickers.push({
+            id: stickerId,
+            name: realSticker.name || ('Стикер ' + stickerId),
+            type: realSticker.type || '—',
+            rarity: realSticker.rarity || '—',
+            scannedAt: Date.now() // <-- ДОБАВЛЯЕМ ДАТУ
+          });
+          saveCollection(collection);
+        }
+      }
+      renderCollection();
     } else {
       btn.textContent = result.message || 'Не удалось добавить';
       btn.disabled = false;
@@ -4361,19 +4567,16 @@ function closeQrResultPage() {
   clearTimeout(stickerNotFoundChainTimer);
   stickerNotFoundChainTimer = null;
 
-  if (stickerNotFoundVoice && !stickerNotFoundVoice.paused) {
-    try {
-      stickerNotFoundVoice.pause();
-      stickerNotFoundVoice.currentTime = 0;
-    } catch {}
-  }
-
   page.classList.remove('is-visible');
   page.classList.add('is-closing');
 
+  // Возвращаем кнопки тестирования
+  const devButtons = document.getElementById('devButtons');
+  if (devButtons) devButtons.style.display = 'flex';
+
   setTimeout(() => {
     page.classList.remove('is-closing');
-    page.remove();
+    // page.remove(); — ЗАКОММЕНТИРОВАНО: страница нужна для следующих нажатий
   }, 650);
 }
 
@@ -4383,20 +4586,21 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// --- DEV: Shift+T — быстрый тест скана "ST-001" ---
-document.addEventListener('keydown', (e) => {
-  if (!e.shiftKey || e.code !== 'KeyT') return;
+// --- КНОПКИ ТЕСТИРОВАНИЯ ---
+const btnTestR = document.getElementById('btnTestR');
+const btnTestT = document.getElementById('btnTestT');
 
-  const tag = document.activeElement?.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable) return;
+if (btnTestR) {
+  btnTestR.addEventListener('click', () => {
+    handleQrResult('Не подходящий текст');
+  });
+}
 
-  e.preventDefault();
-
-  document.querySelector('.qr-result-page')?.remove();
-  document.querySelector('.scanner-close')?.click();
-
-  handleQrResult('ST-001');
-});
+if (btnTestT) {
+  btnTestT.addEventListener('click', () => {
+    handleQrResult('ST-001');
+  });
+}
   </script>
 </body>
   </html>
