@@ -1814,23 +1814,50 @@
   background: linear-gradient(180deg, #2a2a2a 0%, #1a1a1a 100%);
   border-radius: 16px;
   padding: 20px;
-  display: flex;
+  display: none;
+  flex-direction: column;
+  justify-content: flex-end;
   align-items: center;
-  justify-content: center;
   text-align: center;
   margin-bottom: 12px;
-  overflow-y: auto;
+  overflow: hidden;
   
-  /* Начальное состояние: спрятан внизу */
+  position: relative;
+  z-index: 2; /* <-- Прямоугольник выше картинки */
+  
   opacity: 0;
   transform: translateY(100vh);
-  transition: 
-    opacity 0.5s ease,
-    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.5s ease, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Появление прямоугольника (с задержкой 0.1с после лоадера) */
+.qr-result-info-box::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 50%; /* Высота тени — половина прямоугольника */
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  z-index: 3; /* Выше картинки (1) и названия (2) */
+
+  /* Градиент: внизу плотный чёрный, к верху — прозрачный */
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.95) 0%,
+    rgba(0, 0, 0, 0.7) 30%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.qr-result-info-box.has-sticker::after {
+  opacity: 1;
+}
+
+/* Появление прямоугольника */
 .qr-result-info-box.is-visible {
+  display: flex; /* <-- Показываем */
   opacity: 1;
   transform: translateY(0);
   transition-delay: 0.1s;
@@ -2095,6 +2122,80 @@
       color: #b0b0b0;
       font-size: 12px;
     }
+
+    /* Название стикера внизу прямоугольника */
+.qr-result-sticker-name {
+  display: none;
+  width: 100%;
+  text-align: center;
+  color: #ffffff;
+  font-family: 'Unbounded', Arial, sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  margin-top: auto; /* Прижимает к низу */
+  padding-bottom: 20px;
+  position: relative;
+  z-index: 4;        
+}
+
+.qr-result-sticker-name.is-visible {
+  display: block;
+}
+
+/* Прямоугольник растягиваем на всю высоту, чтобы прижать текст к низу */
+.qr-result-info-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end; /* Прижимает контент к низу */
+  align-items: center;
+}
+
+/* Скрываем обычный текст, когда показывается название стикера */
+.qr-result-info-box:has(.qr-result-sticker-name.is-visible) .qr-result-text {
+  display: none;
+}
+
+/* Картинка стикера (внутри прямоугольника) */
+.qr-result-sticker-image {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  
+  /* Увеличиваем картинку */
+  width: 120%;
+  max-width: 420px; /* было 360px — теперь больше */
+  height: auto;
+  object-fit: contain;
+  
+  transform: translateX(-50%) rotate(5deg);
+  
+  display: none;
+  z-index: 1;
+  
+  /* Защита от меню и drag */
+  -webkit-user-drag: none;
+  -khtml-user-drag: none;
+  -moz-user-drag: none;
+  -o-user-drag: none;
+  user-drag: none;
+  pointer-events: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+  
+  /* Плавное исчезновение нижней части */
+  mask-image: linear-gradient(to top, transparent 0%, black 30%);
+  -webkit-mask-image: linear-gradient(to top, transparent 0%, black 30%);
+}
+
+.qr-result-sticker-image.is-visible {
+  display: block;
+}
+/* Если картинка видна, прячем обычный текст */
+.qr-result-info-box:has(.qr-result-sticker-image.is-visible) .qr-result-text {
+  display: none;
+}
   </style>
 
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
@@ -2387,6 +2488,8 @@
 
       <!-- 2. Большой прямоугольник с информацией -->
       <div class="qr-result-info-box">
+        <img src="images/object/Green Monster Energy.png" alt="Стикер" class="qr-result-sticker-image" id="qrStickerImage">
+        <div class="qr-result-sticker-name" id="qrStickerName"></div>
         <div class="qr-result-text"></div>
       </div>
 
@@ -2867,6 +2970,13 @@ let isScannerClosing = false;
     if (photoImg) {
       photoImg.addEventListener('contextmenu', (e) => e.preventDefault());
       photoImg.addEventListener('dragstart', (e) => e.preventDefault());
+    }
+
+        // --- ЗАЩИТА КАРТИНКИ СТИКЕРА ---
+    const stickerImgEl = document.getElementById('qrStickerImage');
+    if (stickerImgEl) {
+      stickerImgEl.addEventListener('contextmenu', (e) => e.preventDefault());
+      stickerImgEl.addEventListener('dragstart', (e) => e.preventDefault());
     }
 
     // --- 5. SERVICE WORKER ---
@@ -4451,11 +4561,16 @@ async function handleQrResult(rawCode) {
   const textEl = page.querySelector('.qr-result-text');
   const claimBtn = page.querySelector('.qr-result-claim');
   const closeBtn = page.querySelector('.qr-result-close');
+  const nameEl = page.querySelector('.qr-result-sticker-name'); // <-- ДОБАВИЛИ
 
   // Сброс UI
   loader.style.opacity = '1';
   textEl.style.opacity = '0';
   textEl.textContent = '';
+  if (nameEl) {
+    nameEl.textContent = '';
+    nameEl.classList.remove('is-visible');
+  }
   claimBtn.hidden = true;
   claimBtn.classList.remove('is-visible');
   claimBtn.disabled = false;
@@ -4464,7 +4579,17 @@ async function handleQrResult(rawCode) {
   
   // Скрываем прямоугольник, пока идет загрузка
   const infoBox = page.querySelector('.qr-result-info-box');
-  if (infoBox) infoBox.classList.remove('is-visible');
+  const stickerImg = page.querySelector('.qr-result-sticker-image');
+  
+  if (infoBox) {
+    infoBox.classList.remove('is-visible');
+    infoBox.classList.remove('has-sticker');
+  }
+  
+  if (stickerImg) {
+    stickerImg.classList.remove('is-visible');
+    stickerImg.src = ''; // сбрасываем картинку
+  }
 
   requestAnimationFrame(() => page.classList.add('is-visible'));
 
@@ -4498,11 +4623,25 @@ async function handleQrResult(rawCode) {
   clearTimeout(qrResultTimer);
   qrResultTimer = setTimeout(() => {
     loader.style.opacity = '0';
-    textEl.textContent = text;
-    textEl.style.opacity = '1';
     if (infoBox) infoBox.classList.add('is-visible');
 
     if (sticker) {
+      // Стикер найден — показываем картинку и имя
+      if (nameEl) {
+        nameEl.textContent = sticker.name || 'Стикер';
+        nameEl.classList.add('is-visible');
+      }
+
+      // Показываем картинку (пока всегда Green Monster Energy)
+      if (stickerImg) {
+        stickerImg.src = 'images/object/Green Monster Energy.png';
+        stickerImg.classList.add('is-visible');
+      }
+
+      if (infoBox) infoBox.classList.add('has-sticker'); // <-- включаем тень
+
+      textEl.style.display = 'none'; // скрываем обычный текст
+
       const myId = currentSession?.user?.id;
       
       // Логика кнопки добавления
@@ -4515,16 +4654,20 @@ async function handleQrResult(rawCode) {
         claimBtn.classList.add('is-visible');
         claimBtn.textContent = 'Уже в вашей коллекции';
         claimBtn.disabled = true;
-        closeBtn.classList.add('is-visible'); // показываем крестик сразу
+        closeBtn.classList.add('is-visible');
       } else {
         claimBtn.hidden = false;
         claimBtn.classList.add('is-visible');
         claimBtn.textContent = 'Занят другим пользователем';
         claimBtn.disabled = true;
-        closeBtn.classList.add('is-visible'); // показываем крестик сразу
+        closeBtn.classList.add('is-visible');
       }
     } else {
-      // Стикер не найден — крестик показываем сразу
+      // Стикер не найден — показываем текст ошибки
+      if (nameEl) nameEl.classList.remove('is-visible');
+      textEl.style.display = 'block';
+      textEl.textContent = text;
+      textEl.style.opacity = '1';
       closeBtn.classList.add('is-visible');
     }
   }, 900);
