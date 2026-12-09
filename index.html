@@ -1821,7 +1821,8 @@
   text-align: center;
   margin-bottom: 12px;
   overflow: hidden;
-  
+  perspective: 1000px;
+
   position: relative;
   z-index: 2; /* <-- Прямоугольник выше картинки */
   
@@ -2161,36 +2162,86 @@
   position: absolute;
   bottom: 10px;
   left: 50%;
-  
-  /* Увеличиваем картинку */
+
+  /* Размер изображения */
   width: 120%;
-  max-width: 420px; /* было 360px — теперь больше */
+  max-width: 420px;
   height: auto;
   object-fit: contain;
-  
-  transform: translateX(-50%) rotate(5deg);
-  
-  display: none;
+  transform-origin: center center;
+  backface-visibility: visible;
+
+  /* Горизонтальное центрирование */
+  translate: -50% 0;
+  transform: translateY(110px) rotate(5deg) scale(0.92);
+
+  /* Отображение без анимации */
+  display: block;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+  opacity 0.3s ease,
+  transform 0.45s cubic-bezier(.16, 1, .3, 1),
+  visibility 0s linear 0.45s;
+
   z-index: 1;
-  
-  /* Защита от меню и drag */
+
+  /* Защита от перетаскивания */
   -webkit-user-drag: none;
   -khtml-user-drag: none;
   -moz-user-drag: none;
   -o-user-drag: none;
   user-drag: none;
+
   pointer-events: none;
   -webkit-touch-callout: none;
   user-select: none;
   -webkit-user-select: none;
-  
+
   /* Плавное исчезновение нижней части */
   mask-image: linear-gradient(to top, transparent 0%, black 30%);
   -webkit-mask-image: linear-gradient(to top, transparent 0%, black 30%);
 }
 
+/* Изображение при наличии класса is-visible */
 .qr-result-sticker-image.is-visible {
-  display: block;
+  opacity: 1;
+  visibility: visible;
+
+  animation: sticker-fold-appear 0.8s
+    cubic-bezier(0.4, 0, 0.2, 1) forwards;
+
+  transition:
+    opacity 0.3s ease,
+    visibility 0s;
+}
+
+@keyframes sticker-fold-appear {
+  from {
+    opacity: 0;
+    transform: translateY(110px) rotateY(0deg) scale(0.5);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(-8px) rotateY(720deg) scale(1.1);
+  }
+}
+
+.qr-result-sticker-image.is-visible {
+  animation:
+    sticker-fold-appear 1s cubic-bezier(0.22, 0.75, 0.3, 1) forwards,
+    sticker-settle 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.85s forwards;
+}
+
+@keyframes sticker-settle {
+  from {
+    transform: translateY(-8px) rotateY(720deg) scale(1.1);
+  }
+
+  to {
+    transform: translateY(0) rotateY(720deg) scale(1);
+  }
 }
 /* Если картинка видна, прячем обычный текст */
 .qr-result-info-box:has(.qr-result-sticker-image.is-visible) .qr-result-text {
@@ -4498,7 +4549,8 @@ async function scanQrCodeFrame() {
 // НОВАЯ ЛОГИКА РЕЗУЛЬТАТА СКАНИРОВАНИЯ
 // ==========================================
 
-let qrResultTimer = null; // <--- ДОБАВИТЬ ЭТУ СТРОКУ
+let qrResultTimer = null; // Таймер появления результата
+let qrStickerImageTimer = null; // Отложенное появление изображения стикера
 
 let stickerNotFoundChainTimer = null;
 
@@ -4564,6 +4616,8 @@ async function handleQrResult(rawCode) {
   const nameEl = page.querySelector('.qr-result-sticker-name'); // <-- ДОБАВИЛИ
 
   // Сброс UI
+  clearTimeout(qrStickerImageTimer);
+  qrStickerImageTimer = null;
   loader.style.opacity = '1';
   textEl.style.opacity = '0';
   textEl.textContent = '';
@@ -4632,13 +4686,16 @@ async function handleQrResult(rawCode) {
         nameEl.classList.add('is-visible');
       }
 
-      // Показываем картинку (пока всегда Green Monster Energy)
+      // Изображение появляется чуть позже рамки, названия и тени
       if (stickerImg) {
         stickerImg.src = 'images/object/Green Monster Energy.png';
-        stickerImg.classList.add('is-visible');
+        qrStickerImageTimer = setTimeout(() => {
+          stickerImg.classList.add('is-visible');
+          qrStickerImageTimer = null;
+        }, 450);
       }
 
-      if (infoBox) infoBox.classList.add('has-sticker'); // <-- включаем тень
+      if (infoBox) infoBox.classList.add('has-sticker'); // включаем тень
 
       textEl.style.display = 'none'; // скрываем обычный текст
 
@@ -4757,6 +4814,8 @@ function closeQrResultPage() {
 
   clearTimeout(qrResultTimer);
   qrResultTimer = null;
+  clearTimeout(qrStickerImageTimer);
+  qrStickerImageTimer = null;
 
   // Останавливаем все голоса, которые могли играть
   [qrSuccessVoice, stickerNotFoundVoice, stickerNotFoundContinuationVoice].forEach(voice => {
