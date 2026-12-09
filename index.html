@@ -2020,14 +2020,15 @@
       margin-top: 20px;
     }
 
-        /* Сетка 3 колонки */
+    /* Сетка 3 колонки */
     .collection-list {
       display: grid;
-      grid-template-columns: repeat(3, 1fr); /* ровно 3 колонки */
-      gap: 8px;
+      grid-template-columns: repeat(3, 1fr);
+      column-gap: 12px;
+      row-gap: 16px;
       width: 100%;
       max-width: 340px;
-      margin: 0 auto;
+      margin: 40px auto 0 auto; /* <-- ДОБАВИЛИ 20px отступа сверху */
       padding: 0 4px;
     }
 
@@ -2384,7 +2385,7 @@
 
     // Ссылки на внешние сервисы — объявляем ДО всего остального
     const CLAIM_FUNCTION_URL = 'https://cjzevvwkhkcedamckcqw.supabase.co/functions/v1/monencoll-claim-sticker';
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwYDWnjJQf_47R5S9o1BUQ_iBSlwluFNwZYJHYYwOjzro9Ub2qMCkc02tASwvU2Lr6HJQ/exec';
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxmJdUGZPD12IxkcI43GCM57_4aNwOMjJS59cXQmGlHcPXuxR6qxC3iGSXM7oqbfa6sCQ/exec';
 
     const boltSvg = `
       <svg viewBox="-6 0 36 24" xmlns="http://www.w3.org/2000/svg">
