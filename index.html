@@ -1744,30 +1744,21 @@
   cursor: default;
 }
 
-/* --- Отдельная страница результата QR --- */
-
+/* --- СТРАНИЦА РЕЗУЛЬТАТА QR --- */
 .qr-result-page {
   position: fixed;
   inset: 0;
   z-index: 1100;
-
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-
-  padding: 24px;
-  padding-bottom: calc(24px + env(safe-area-inset-bottom));
-
+  padding: 24px 16px 20px;
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
   background: #1c1c1c;
-
   transform: translateY(100%);
   opacity: 0;
   pointer-events: none;
-
-  transition:
-    transform 0.65s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.25s ease;
+  transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
 }
 
 .qr-result-page.is-visible {
@@ -1783,17 +1774,20 @@
 }
 
 /* Точки загрузки */
-
 .qr-result-loader {
+  position: absolute; /* <-- Вынимаем из потока */
+  top: 50%;           /* <-- Центр по вертикали */
+  left: 50%;          /* <-- Центр по горизонтали */
+  transform: translate(-50%, -50%); /* <-- Точное выравнивание по центру */
+  
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-
-  margin-bottom: 28px;
-
+  
   opacity: 1;
   transition: opacity 0.3s ease;
+  z-index: 10; /* <-- Поверх других элементов, чтобы не перекрывался */
 }
 
 .qr-result-loader span {
@@ -1801,116 +1795,142 @@
   height: 8px;
   border-radius: 50%;
   background: #ffffff;
-
   animation: qrResultDot 1s infinite ease-in-out;
 }
 
-.qr-result-loader span:nth-child(2) {
-  animation-delay: 0.15s;
-}
-
-.qr-result-loader span:nth-child(3) {
-  animation-delay: 0.3s;
-}
+.qr-result-loader span:nth-child(2) { animation-delay: 0.15s; }
+.qr-result-loader span:nth-child(3) { animation-delay: 0.3s; }
 
 @keyframes qrResultDot {
-  0%, 80%, 100% {
-    transform: scale(0.5);
-    opacity: 0.35;
-  }
-
-  40% {
-    transform: scale(1);
-    opacity: 1;
-  }
+  0%, 80%, 100% { transform: scale(0.5); opacity: 0.35; }
+  40% { transform: scale(1); opacity: 1; }
 }
 
-/* Текст результата */
+/* Большой прямоугольник с информацией */
+.qr-result-info-box {
+  flex: 1;
+  width: 100%;
+  max-width: 340px;
+  background: linear-gradient(180deg, #2a2a2a 0%, #1a1a1a 100%);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  margin-bottom: 12px;
+  overflow-y: auto;
+  
+  /* Начальное состояние: спрятан внизу */
+  opacity: 0;
+  transform: translateY(100vh);
+  transition: 
+    opacity 0.5s ease,
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
 
+/* Появление прямоугольника (с задержкой 0.1с после лоадера) */
+.qr-result-info-box.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: 0.1s;
+}
+
+/* Убираем скроллбар внутри прямоугольника */
+.qr-result-info-box::-webkit-scrollbar { display: none; }
+.qr-result-info-box { scrollbar-width: none; }
+
+/* Текст внутри прямоугольника */
 .qr-result-text {
   width: 100%;
-  max-width: 330px;
-
   color: #ffffff;
   font-size: 16px;
   line-height: 1.5;
-  text-align: center;
-
-  overflow-wrap: anywhere;
-
   opacity: 0;
   transition: opacity 0.35s ease;
+  white-space: pre-wrap;
 }
 
-.qr-result-claim {
-  margin-top: 24px;
+/* Контейнер для кнопок (чтобы они выезжали вместе) */
+.qr-result-buttons {
   width: 100%;
-  height: 48px;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* Кнопка добавления */
+.qr-result-claim {
+  width: 100%;
+  height: 54px;
   border: none;
-  border-radius: 14px;
+  border-radius: 16px;
   background: linear-gradient(180deg, #4a4a4a 0%, #2a2a2a 60%, #1c1c1c 100%);
   color: #fff;
-  font: 600 14px system-ui, sans-serif;
+  font: 500 16px inherit;
+  font-family: inherit;
+  
+  /* Начальное состояние: спрятан внизу */
   opacity: 0;
+  transform: translateY(100vh);
+  transition: 
+    opacity 0.5s ease,
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  
   pointer-events: none;
-  transition: opacity 0.35s ease, transform 0.25s ease;
 }
 
+/* Появление кнопки добавления (с задержкой 0.2с) */
 .qr-result-claim.is-visible {
   opacity: 1;
+  transform: translateY(0);
   pointer-events: auto;
+  transition-delay: 0.2s;
 }
 
-.qr-result-claim:active {
-  transform: scale(0.96);
-}
+.qr-result-claim:active { transform: scale(0.96); }
+.qr-result-claim:disabled { opacity: 0.5; pointer-events: none; }
 
-.qr-result-claim:disabled {
-  opacity: 0.5;
-  pointer-events: none;
-}
-
-/* Чуть уменьшим отступ у кнопки закрытия, так как над ней появилась новая */
+/* Кнопка закрытия (крестик) */
 .qr-result-close {
-  margin-top: 12px !important; 
-}
-
-/* Кнопка закрытия */
-
-.qr-result-close {
-  margin-top: 36px;
-  padding: 12px 28px;
-
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #ffffff;
   border: none;
-  border-radius: 14px;
-
-  background: linear-gradient(
-    180deg,
-    #4a4a4a 0%,
-    #2a2a2a 60%,
-    #1c1c1c 100%
-  );
-
-  color: #ffffff;
-  font-size: 15px;
-  font-weight: 500;
-
+  padding: 0;
+  cursor: pointer;
+  z-index: 10;
+  
   opacity: 0;
   pointer-events: none;
+  transform: scale(0.8);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
 
-  transition:
-    opacity 0.35s ease,
-    transform 0.25s ease;
+.qr-result-close svg {
+  width: 20px;
+  height: 20px;
+  fill: #333333;
+  display: block;
+  pointer-events: none;
 }
 
 .qr-result-close.is-visible {
   opacity: 1;
   pointer-events: auto;
+  transform: scale(1);
 }
 
-.qr-result-close:active {
-  transform: scale(0.96);
-}
+.qr-result-close:active { transform: scale(0.92); }
 
 
 /* Три точки загрузки на странице результата */
@@ -2357,14 +2377,29 @@
 
     <!-- ГЛОБАЛЬНАЯ СТРАНИЦА РЕЗУЛЬТАТА -->
     <div class="qr-result-page" id="globalQrResultPage">
+      
+      <!-- 1. Загрузка -->
       <div class="qr-result-loader">
         <span></span>
         <span></span>
         <span></span>
       </div>
-      <div class="qr-result-text"></div>
-      <button class="qr-result-claim" type="button" hidden>Добавить в коллекцию</button>
-      <button class="qr-result-close" type="button">Закрыть</button>
+
+      <!-- 2. Большой прямоугольник с информацией -->
+      <div class="qr-result-info-box">
+        <div class="qr-result-text"></div>
+      </div>
+
+      <!-- 3. Кнопки внизу -->
+      <div class="qr-result-buttons">
+        <button class="qr-result-claim" type="button" hidden>Добавить в коллекцию</button>
+        <button class="qr-result-close" type="button" aria-label="Закрыть">
+  <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+    <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+  </svg>
+</button>
+      </div>
+
     </div>
 
 
@@ -4426,6 +4461,10 @@ async function handleQrResult(rawCode) {
   claimBtn.disabled = false;
   claimBtn.textContent = 'Добавить в коллекцию';
   closeBtn.classList.remove('is-visible');
+  
+  // Скрываем прямоугольник, пока идет загрузка
+  const infoBox = page.querySelector('.qr-result-info-box');
+  if (infoBox) infoBox.classList.remove('is-visible');
 
   requestAnimationFrame(() => page.classList.add('is-visible'));
 
@@ -4461,11 +4500,12 @@ async function handleQrResult(rawCode) {
     loader.style.opacity = '0';
     textEl.textContent = text;
     textEl.style.opacity = '1';
+    if (infoBox) infoBox.classList.add('is-visible');
 
     if (sticker) {
       const myId = currentSession?.user?.id;
       
-      // Логика кнопки
+      // Логика кнопки добавления
       if (!sticker.owner) {
         claimBtn.hidden = false;
         claimBtn.classList.add('is-visible');
@@ -4475,14 +4515,18 @@ async function handleQrResult(rawCode) {
         claimBtn.classList.add('is-visible');
         claimBtn.textContent = 'Уже в вашей коллекции';
         claimBtn.disabled = true;
+        closeBtn.classList.add('is-visible'); // показываем крестик сразу
       } else {
         claimBtn.hidden = false;
         claimBtn.classList.add('is-visible');
         claimBtn.textContent = 'Занят другим пользователем';
         claimBtn.disabled = true;
+        closeBtn.classList.add('is-visible'); // показываем крестик сразу
       }
+    } else {
+      // Стикер не найден — крестик показываем сразу
+      closeBtn.classList.add('is-visible');
     }
-    closeBtn.classList.add('is-visible');
   }, 900);
 }
 
@@ -4523,19 +4567,21 @@ async function claimSticker(stickerId, btn, textEl) {
 
     const result = await res.json();
 
-    if (result.success) {
+       if (result.success) {
       btn.textContent = 'Добавлено ✓';
       btn.classList.remove('is-visible');
       launchConfetti();
       loadCollectionCount();
+
+      // Показываем крестик (он у нас в правом верхнем углу)
+      const closeBtn = document.querySelector('.qr-result-close');
+      if (closeBtn) closeBtn.classList.add('is-visible');
 
       // Сохраняем стикер в локальную коллекцию
       if (stickerId) {
         const collection = getCollection();
         const alreadyHas = (collection.stickers || []).some(s => s.id === stickerId);
         if (!alreadyHas) {
-          // Пытаемся взять реальные данные стикера, если функция claimSticker
-          // получила их (result.sticker). Если нет — используем ID.
           const realSticker = result.sticker || {};
           collection.stickers = collection.stickers || [];
           collection.stickers.push({
@@ -4543,7 +4589,7 @@ async function claimSticker(stickerId, btn, textEl) {
             name: realSticker.name || ('Стикер ' + stickerId),
             type: realSticker.type || '—',
             rarity: realSticker.rarity || '—',
-            scannedAt: Date.now() // <-- ДОБАВЛЯЕМ ДАТУ
+            scannedAt: Date.now()
           });
           saveCollection(collection);
         }
@@ -4553,6 +4599,7 @@ async function claimSticker(stickerId, btn, textEl) {
       btn.textContent = result.message || 'Не удалось добавить';
       btn.disabled = false;
     }
+    
   } catch (e) {
     console.error(e);
     btn.textContent = 'Ошибка сети';
