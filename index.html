@@ -2702,6 +2702,12 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
 <audio id="qrSuccessVoice" preload="auto">
   <source src="sounds/golos-2.mp3" type="audio/mpeg">
 </audio>
+<audio id="stickerRevealSound" preload="auto">
+  <source src="sounds/stikcers.mp3" type="audio/mpeg">
+</audio>
+<audio id="stickerRevealSound" preload="auto">
+  <source src="sounds/stikcers.mp3" type="audio/mpeg">
+</audio>
 <audio id="stickerNotFoundVoice" preload="auto">
   <source src="sounds/golos-3.mp3" type="audio/mpeg">
 </audio>
@@ -3142,6 +3148,67 @@ let qrScanFrame = null;
 let qrDetected = false;
 let isScannerClosing = false;
 
+// 🔊 Звук появления стикера для настоящего сканера
+let stickerRevealAudioContext = null;
+let stickerRevealAudioBuffer = null;
+let stickerRevealAudioReady = null;
+
+async function prepareStickerRevealSound() {
+  try {
+    if (!stickerRevealAudioContext) {
+      const AudioContextClass =
+        window.AudioContext || window.webkitAudioContext;
+
+      if (!AudioContextClass) return;
+
+      stickerRevealAudioContext = new AudioContextClass();
+    }
+
+    if (stickerRevealAudioContext.state === 'suspended') {
+      await stickerRevealAudioContext.resume();
+    }
+
+    if (stickerRevealAudioBuffer) return;
+
+    if (!stickerRevealAudioReady) {
+      stickerRevealAudioReady = fetch('sounds/stikcers.mp3')
+        .then(response => {
+          if (!response.ok) {
+            throw new Error('Не удалось загрузить stikcers.mp3');
+          }
+
+          return response.arrayBuffer();
+        })
+        .then(data => stickerRevealAudioContext.decodeAudioData(data))
+        .then(buffer => {
+          stickerRevealAudioBuffer = buffer;
+        })
+        .catch(error => {
+          console.error('Ошибка подготовки звука стикера:', error);
+          stickerRevealAudioReady = null;
+        });
+    }
+
+    await stickerRevealAudioReady;
+  } catch (error) {
+    console.error('Ошибка AudioContext:', error);
+  }
+}
+
+function playStickerRevealSound() {
+  if (!stickerRevealAudioContext || !stickerRevealAudioBuffer) return;
+
+  try {
+    const source = stickerRevealAudioContext.createBufferSource();
+
+    source.buffer = stickerRevealAudioBuffer;
+    source.connect(stickerRevealAudioContext.destination);
+    source.start(0);
+  } catch (error) {
+    console.error('Ошибка проигрывания звука стикера:', error);
+  }
+}
+
     function closeProfile() {
   if (!isProfileOpen) return;
   isProfileOpen = false;
@@ -3204,14 +3271,17 @@ let isScannerClosing = false;
       }
     });
 
-    // --- Сканер: клик по кнопке «+» ---
-    const addBtn = document.querySelector('.add-btn');
-    if (addBtn) {
-      addBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        openScanner();
-      });
-    }
+// --- Сканер: клик по кнопке «+» ---
+const addBtn = document.querySelector('.add-btn');
+
+if (addBtn) {
+  addBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+
+  prepareStickerRevealSound();
+  openScanner();
+});
+}
 
     closeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -4675,7 +4745,7 @@ async function scanQrCodeFrame() {
 
   stopScannerCamera();
 
-  handleQrResult(code.data.trim());
+handleQrResult(code.data.trim(), true);
   content.querySelector('.scanner-close').click();
 
   return;
@@ -4813,7 +4883,7 @@ function playStickerNotFoundVoice() {
   stickerNotFoundVoice.addEventListener('ended', scheduleContinuation, { once: true });
 }
 
-async function handleQrResult(rawCode) { 
+async function handleQrResult(rawCode, isRealScan = false) {
   hideQrLightning();
   let page = document.querySelector('.qr-result-page');
   if (!page) return;
@@ -4886,9 +4956,30 @@ async function handleQrResult(rawCode) {
     playStickerNotFoundVoice();
   }
 
-  // 2. Показываем результат
-  clearTimeout(qrResultTimer);
-  qrResultTimer = setTimeout(() => {
+// 🔊 Отдельная задержка звука появления стикера
+if (sticker) {
+  setTimeout(() => {
+    if (isRealScan) {
+      playStickerRevealSound();
+    } else {
+      const revealSound = document.getElementById('stickerRevealSound');
+
+      if (revealSound) {
+        revealSound.pause();
+        revealSound.currentTime = 0;
+        revealSound.volume = 0.9;
+        revealSound.play().catch(() => {});
+      }
+    }
+  }, 880);
+}
+
+// 2. Показываем результат
+clearTimeout(qrResultTimer);
+
+qrResultTimer = setTimeout(() => {
+
+  loader.style.opacity = '0';
     loader.style.opacity = '0';
     if (infoBox) infoBox.classList.add('is-visible');
 
