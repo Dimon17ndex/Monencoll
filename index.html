@@ -556,7 +556,7 @@
 
     .extra-content {
       position: absolute;
-      top: 100px;
+      top: 150px;              /* было 100px, стало 130px */
       left: 0;
       right: 0;
       bottom: 0;
@@ -2094,30 +2094,65 @@
       padding: 0 4px;
     }
 
-    /* Сам квадратик */
-    .collection-item {
-      aspect-ratio: 1 / 1; /* строго квадрат */
-      background: linear-gradient(145deg, #2a2a2a, #1c1c1c);
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 6px;
-      color: #fff;
-      font-family: system-ui, sans-serif;
-      font-size: 11px;
-      line-height: 1.2;
-      text-align: center;
-      overflow: hidden;
-      word-break: break-word;
-    }
+/* Сетка 3 колонки */
+.collection-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  column-gap: 12px;
+  row-gap: 20px; /* чуть больше места между рядами из-за названий */
+  width: 100%;
+  max-width: 340px;
+  margin: 40px auto 0 auto;
+  padding: 0 4px;
+}
 
-    .collection-item-title {
-      font-weight: 700;
-      font-size: 15px;
-      margin-bottom: 4px;
-    }
+/* Обёртка карточки */
+.collection-card-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+/* Сам квадратик — градиент от белого к тёмно-серому с тенью */
+.collection-item {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: linear-gradient(145deg, #ffffff 0%, #555555 100%);
+  border: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); /* <-- ТЕНЬ */
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  overflow: hidden;
+}
+
+/* Картинка внутри квадратика */
+.collection-item-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* Название под квадратиком */
+.collection-item-name {
+  margin-top: 6px;
+  font-family: 'Unbounded', Arial, sans-serif; /* <-- ШРИФТ */
+  font-size: 11px;
+  font-weight: 500;                              /* <-- ЖИРНОСТЬ */
+  line-height: 1.3;
+  color: #ffffff;
+  text-align: center;
+  word-break: break-word;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
 
     .collection-item-meta {
       color: #b0b0b0;
@@ -2376,6 +2411,42 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
   opacity: 1;
   transform: translateX(-50%) scale(1);
   transition-delay: 0.3s; /* одновременно с картинкой */
+}
+
+/* Каскадное проявление карточек */
+.collection-card-wrapper {
+  opacity: 0;
+  transform: translateY(14px) scale(0.92);
+  animation: card-appear 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes card-appear {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Заголовок коллекции */
+.collection-header {
+  position: absolute;
+  top: 110px;                /* было 90px — опустили на 20px */
+  left: 0;
+  right: 0;
+  z-index: 10;
+
+  width: 100%;
+  text-align: center;
+  color: #ffffff;
+  font-family: 'Unbounded', Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  opacity: 0.85;
 }
   </style>
 
@@ -2636,8 +2707,9 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
           <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
         </svg>
       </div>
+      <div class="collection-header" id="collectionHeader">У вас 0 в коллекции</div>
+
       <div class="extra-content" id="collectionContent">
-        <!-- Сюда будет вставляться список или заглушка -->
         <p class="collection-empty" id="collectionEmpty">У вас пока нет стикеров и ивентов</p>
         <div class="collection-list" id="collectionList"></div>
       </div>
@@ -2917,6 +2989,7 @@ function hideQrLightning() {
 
     let isProfileOpen = false;
     let profileEffectsEnabled = true;
+    let collectionAnimatedOnce = false;
     let profilePreferencesLoadedFor = null;
     let bgLightningPreferencesLoadedFor = null;
     let profileEffectTimer = null;
@@ -3886,8 +3959,13 @@ const password = authPassword.value;
     });
 
     function renderAuthState(session) {
+      const prevUserId = currentSession?.user?.id;
       currentSession = session || null;
       const user = currentSession?.user;
+
+      if (prevUserId !== user?.id) {
+        collectionAnimatedOnce = false;
+      }
 
       if (user) {
         loadProfilePreferences(user);
@@ -4215,11 +4293,18 @@ function saveCollection(collection) {
 function renderCollection() {
   const listEl = document.getElementById('collectionList');
   const emptyEl = document.getElementById('collectionEmpty');
+  const headerEl = document.getElementById('collectionHeader'); // <-- ДОБАВИТЬ
   if (!listEl || !emptyEl) return;
 
   const collection = getCollection();
   const hasStickers = collection.stickers && collection.stickers.length > 0;
   const hasEvents = collection.events && collection.events.length > 0;
+
+  // Обновляем заголовок
+  if (headerEl) {
+    const totalCount = (collection.stickers?.length || 0) + (collection.events?.length || 0);
+    headerEl.textContent = `У вас ${totalCount} в коллекции`;
+  }
 
   listEl.innerHTML = '';
 
@@ -4240,15 +4325,48 @@ function renderCollection() {
   allItems.sort((a, b) => (b.scannedAt || 0) - (a.scannedAt || 0));
 
   // Отрисовка
-  allItems.forEach(item => {
+    allItems.forEach((item, index) => {
     const el = document.createElement('div');
     el.className = 'collection-item';
 
-    // Внутрь квадратика просто вставляем название
-    el.textContent = item.name || (item.kind === 'sticker' ? 'Стикер' : 'Ивент');
+    // Внутрь квадратика — картинка, если есть
+    if (item.image) {
+      const img = document.createElement('img');
+      img.src = item.image;
+      img.alt = item.name || 'Стикер';
+      img.className = 'collection-item-img';
+      img.loading = 'lazy';
+      img.draggable = false;
+      el.appendChild(img);
+    } else {
+      // Если картинки нет — показываем первую букву названия
+      const letter = (item.name || '?').charAt(0).toUpperCase();
+      el.textContent = letter;
+      el.style.fontSize = '20px';
+      el.style.fontWeight = '700';
+      el.style.color = '#888';
+    }
 
-    listEl.appendChild(el);
+    // Название под квадратиком
+    const nameEl = document.createElement('div');
+    nameEl.className = 'collection-item-name';
+    nameEl.textContent = item.name || (item.kind === 'sticker' ? 'Стикер' : 'Ивент');
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'collection-card-wrapper';
+
+    if (!collectionAnimatedOnce) {
+      wrapper.style.animationDelay = (index * 0.06) + 's';
+    } else {
+      wrapper.style.animation = 'none';
+      wrapper.style.opacity = '1';
+      wrapper.style.transform = 'none';
+    }
+    wrapper.appendChild(el);
+    wrapper.appendChild(nameEl);
+    listEl.appendChild(wrapper);
   });
+    if (allItems.length > 0) collectionAnimatedOnce = true;
 }
 
 async function fetchCollectionFromServer() {
@@ -4267,13 +4385,14 @@ async function fetchCollectionFromServer() {
     if (data.success && Array.isArray(data.stickers)) {
       // Преобразуем ответ сервера в наш формат
       const collection = {
-        stickers: data.stickers.map(s => ({
-          id: s.id || '',
-          name: s.name || ('Стикер ' + (s.id || '')),
-          type: s.type || '—',
-          rarity: s.rarity || '—',
-          scannedAt: Number(s.scannedAt || s.timestamp || 0)
-        })),
+stickers: data.stickers.map(s => ({
+  id: s.id || '',
+  name: s.name || ('Стикер ' + (s.id || '')),
+  type: s.type || '—',
+  rarity: s.rarity || '—',
+  image: s.image || '', /* <-- ДОБАВИТЬ */
+  scannedAt: Number(s.scannedAt || s.timestamp || 0)
+})),
         events: [] // Пока ивентов с сервера нет
       };
 
@@ -5095,12 +5214,13 @@ async function claimSticker(stickerId, btn, textEl) {
           const realSticker = result.sticker || {};
           collection.stickers = collection.stickers || [];
           collection.stickers.push({
-            id: stickerId,
-            name: realSticker.name || ('Стикер ' + stickerId),
-            type: realSticker.type || '—',
-            rarity: realSticker.rarity || '—',
-            scannedAt: Date.now()
-          });
+  id: stickerId,
+  name: realSticker.name || ('Стикер ' + stickerId),
+  type: realSticker.type || '—',
+  rarity: realSticker.rarity || '—',
+  image: realSticker.image || '', /* <-- ДОБАВИТЬ */
+  scannedAt: Date.now()
+});
           saveCollection(collection);
         }
       }
