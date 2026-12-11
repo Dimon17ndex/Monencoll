@@ -2448,6 +2448,32 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
   letter-spacing: 0.3px;
   opacity: 0.85;
 }
+
+/* Обёртка карточки — position: relative для второго квадратика */
+.collection-card-wrapper {
+  position: relative;
+}
+
+/* Редкий стикер: основной квадратик уменьшается и центрируется */
+.collection-card-wrapper.is-rare .collection-item {
+  transform: scale(0.85);
+  transform-origin: center center; /* <-- было top center, стало center center */
+  position: relative;
+  z-index: 2;
+}
+
+/* Второй квадратик (красный) — под уменьшенным */
+.collection-item-rare-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: linear-gradient(145deg, #ff3b30, #8b0000);
+  border-radius: 12px;
+  z-index: 1;
+  pointer-events: none;
+}
   </style>
 
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
@@ -4355,6 +4381,11 @@ function renderCollection() {
     const wrapper = document.createElement('div');
     wrapper.className = 'collection-card-wrapper';
 
+    // Если стикер редкий — добавляем класс is-rare
+    if (item.rarity && String(item.rarity).toLowerCase().includes('rare')) {
+      wrapper.classList.add('is-rare');
+    }
+
     if (!collectionAnimatedOnce) {
       wrapper.style.animationDelay = (index * 0.06) + 's';
     } else {
@@ -4362,6 +4393,14 @@ function renderCollection() {
       wrapper.style.opacity = '1';
       wrapper.style.transform = 'none';
     }
+
+    // Второй квадратик (красный) — только для редких
+    if (wrapper.classList.contains('is-rare')) {
+      const bg = document.createElement('div');
+      bg.className = 'collection-item-rare-bg';
+      wrapper.appendChild(bg);
+    }
+
     wrapper.appendChild(el);
     wrapper.appendChild(nameEl);
     listEl.appendChild(wrapper);
