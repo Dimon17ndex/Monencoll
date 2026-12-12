@@ -1,0 +1,14 @@
+/* ==========================================
+   ЗИМНЯЯ ТЕМА MONENCOLL
+   Включается классом .theme-winter на <html>
+   ========================================== */
+
+/* --- СНЕГ --- */
+.snow-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 9998;
+}
