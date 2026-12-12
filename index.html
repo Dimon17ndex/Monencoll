@@ -2479,7 +2479,29 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
   z-index: 1;
   pointer-events: none;
 }
+.qr-result-sticker-letter {
+  position: absolute;
+  bottom: 120px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  text-align: center;
+  font-family: 'Unbounded', Arial, sans-serif;
+  font-size: 120px;
+  font-weight: 700;
+  line-height: 1;
+  color: #888;
+  z-index: 3;
+}
+
+.qr-result-sticker-letter.is-visible {
+  display: block;
+}
   </style>
+
+<script src="snow.js" defer></script>
+
+   <link rel="stylesheet" href="winter.css" />
 
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 
@@ -2776,8 +2798,9 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
     <div class="qr-bolt-pattern" id="qrBoltPattern"></div>
   </div>
 
-  <div class="qr-result-glow" id="qrStickerGlow"></div>
+    <div class="qr-result-glow" id="qrStickerGlow"></div>
   <img src="images/object/Green Monster Energy.png" alt="Стикер" class="qr-result-sticker-image" id="qrStickerImage">
+  <div class="qr-result-sticker-letter" id="qrStickerLetter"></div>
   <div class="qr-result-sticker-name" id="qrStickerName"></div>
   <div class="qr-result-text"></div>
 </div>
@@ -2825,6 +2848,7 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
 </audio>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+  <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
 
   <script>
     // --- 1. МОЛНИИ ---
@@ -5056,6 +5080,7 @@ async function handleQrResult(rawCode, isRealScan = false) {
   const claimBtn = page.querySelector('.qr-result-claim');
   const closeBtn = page.querySelector('.qr-result-close');
   const nameEl = page.querySelector('.qr-result-sticker-name'); // <-- ДОБАВИЛИ
+  const letterEl = page.querySelector('.qr-result-sticker-letter');
 
   // Сброс UI
   clearTimeout(qrStickerImageTimer);
@@ -5066,6 +5091,10 @@ async function handleQrResult(rawCode, isRealScan = false) {
   if (nameEl) {
     nameEl.textContent = '';
     nameEl.classList.remove('is-visible');
+    if (letterEl) {
+  letterEl.textContent = '';
+  letterEl.classList.remove('is-visible');
+}
   }
   claimBtn.hidden = true;
   claimBtn.classList.remove('is-visible');
@@ -5153,21 +5182,37 @@ qrResultTimer = setTimeout(() => {
         nameEl.classList.add('is-visible');
       }
 
-      // Изображение появляется чуть позже рамки, названия и тени
-      if (stickerImg) {
-  // Берём картинку из данных стикера; если её нет — показываем дефолтную
-  stickerImg.src = sticker.image || 'images/object/Green Monster Energy.png';
+      if (sticker.image) {
+  // Картинка есть — показываем её
+  if (stickerImg) {
+    stickerImg.src = sticker.image;
 
-  qrStickerImageTimer = setTimeout(() => {
-    stickerImg.classList.add('is-visible');
-    showQrLightning();
-    
-    // Показываем свечение
-    const glow = document.getElementById('qrStickerGlow');
-    if (glow) glow.classList.add('is-visible');
-    
-    qrStickerImageTimer = null;
-  }, 450);
+    qrStickerImageTimer = setTimeout(() => {
+      stickerImg.classList.add('is-visible');
+      showQrLightning();
+
+      const glow = document.getElementById('qrStickerGlow');
+      if (glow) glow.classList.add('is-visible');
+
+      qrStickerImageTimer = null;
+    }, 450);
+  }
+} else {
+  // Картинки нет — показываем первую букву названия
+  if (letterEl) {
+    const firstChar = (sticker.name || '?').trim().charAt(0).toUpperCase();
+    letterEl.textContent = firstChar;
+
+    qrStickerImageTimer = setTimeout(() => {
+      letterEl.classList.add('is-visible');
+      showQrLightning();
+
+      const glow = document.getElementById('qrStickerGlow');
+      if (glow) glow.classList.add('is-visible');
+
+      qrStickerImageTimer = null;
+    }, 450);
+  }
 }
 
       if (infoBox) infoBox.classList.add('has-sticker'); // включаем тень
