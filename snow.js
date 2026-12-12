@@ -18,7 +18,7 @@
   const W = () => window.innerWidth;
   const H = () => window.innerHeight;
 
-  const FLAKES = 250;
+  const FLAKES = 150;
   const flakes = [];
 
   function createFlake(initial = false) {
