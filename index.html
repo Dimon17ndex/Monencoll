@@ -5155,7 +5155,9 @@ qrResultTimer = setTimeout(() => {
 
       // Изображение появляется чуть позже рамки, названия и тени
       if (stickerImg) {
-  stickerImg.src = 'images/object/Green Monster Energy.png';
+  // Берём картинку из данных стикера; если её нет — показываем дефолтную
+  stickerImg.src = sticker.image || 'images/object/Green Monster Energy.png';
+
   qrStickerImageTimer = setTimeout(() => {
     stickerImg.classList.add('is-visible');
     showQrLightning();
