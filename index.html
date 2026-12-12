@@ -4476,11 +4476,15 @@ stickers: data.stickers.map(s => ({
 
                 // --- 8. СКАНЕР ---
     function openScanner() {
-      const addBtn = document.querySelector('.add-btn');
-      if (!addBtn) return;
-      if (document.querySelector('.scanner-clone')) return; // уже открыто
+  const addBtn = document.querySelector('.add-btn');
+  if (!addBtn) return;
+  if (document.querySelector('.scanner-clone')) return;
 
-      isScannerClosing = false;
+  // ❄️ Скрываем снег
+  const snowCanvas = document.getElementById('snowCanvas');
+  if (snowCanvas) snowCanvas.classList.add('is-hidden');
+
+  isScannerClosing = false;
 
       // Сбрасываем звуки от предыдущего сканирования
       [qrSuccessVoice, scannerBling1, scannerBling2].forEach(audio => {
@@ -4920,6 +4924,10 @@ async function scanQrCodeFrame() {
       if (code && code.data) {
   qrDetected = true;
 
+  // ❄️ Возвращаем снег
+  const snowCanvas = document.getElementById('snowCanvas');
+  if (snowCanvas) snowCanvas.classList.remove('is-hidden');
+
   // 🔊 Звук успешного распознавания QR (любого)
   if (qrSuccessVoice) {
     try {
@@ -5000,6 +5008,10 @@ handleQrResult(code.data.trim(), true);
 
             mainScreen.style.opacity = '1';
             mainScreen.style.pointerEvents = 'auto';
+
+            // ❄️ Возвращаем снег
+            const snowCanvas = document.getElementById('snowCanvas');
+            if (snowCanvas) snowCanvas.classList.remove('is-hidden');
           }, 150);
 
           // 5. Удаляем клон после завершения сжатия
