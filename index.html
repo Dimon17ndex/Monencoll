@@ -2118,9 +2118,9 @@
 .collection-item {
   width: 100%;
   aspect-ratio: 1 / 1;
-  background: linear-gradient(145deg, #ffffff 0%, #555555 100%);
+  background: linear-gradient(145deg, #4a4a4a 0%, #2a2a2a 60%, #1c1c1c 100%);
   border: none;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); /* <-- ТЕНЬ */
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -2459,26 +2459,6 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
   position: relative;
 }
 
-/* Редкий стикер: основной квадратик уменьшается и центрируется */
-.collection-card-wrapper.is-rare .collection-item {
-  transform: scale(0.85);
-  transform-origin: center center; /* <-- было top center, стало center center */
-  position: relative;
-  z-index: 2;
-}
-
-/* Второй квадратик (красный) — под уменьшенным */
-.collection-item-rare-bg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  background: linear-gradient(145deg, #ff3b30, #8b0000);
-  border-radius: 12px;
-  z-index: 1;
-  pointer-events: none;
-}
 .qr-result-sticker-letter {
   position: absolute;
   bottom: 120px;
@@ -2905,6 +2885,79 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
 .qr-result-rarity.is-rare {
   color: #ff3b30;             /* красный */
   text-shadow: 0 0 12px rgba(255, 59, 48, 0.6);
+}
+
+/* Фоновый паттерн из молний внутри квадратика стикера (статичный) */
+.collection-item {
+  position: relative;          /* чтобы молнии позиционировались внутри */
+}
+
+.collection-item-bolts {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  place-items: center;
+
+  padding: 6px;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: 12px;
+
+  transform: rotate(25deg) scale(1.4);
+  transform-origin: center center;
+  opacity: 0.9;
+}
+
+.collection-item-bolts svg {
+  width: 26px;
+  height: 34px;
+  fill: #ffffff;
+  opacity: 0.12;
+}
+
+/* Картинка стикера — поверх молний */
+.collection-item-img {
+  position: relative;
+  z-index: 1;
+}
+
+/* Красная лента «RARE» в правом верхнем углу */
+.collection-item-rare-ribbon {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+
+  display: inline-block;
+  padding: 2px 8px;
+
+  background: linear-gradient(135deg, #ff3b30, #c41e1e);
+  color: #ffffff;
+  font-family: 'Unbounded', Arial, sans-serif;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  line-height: 1.4;
+  text-align: center;
+  text-transform: uppercase;
+
+  border-radius: 4px;
+
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* На мобильных — ещё чуть меньше */
+@media (max-width: 600px) {
+  .collection-item-rare-ribbon {
+    font-size: 6px;
+    padding: 1px 6px;
+    top: 6px;
+    left: 6px;
+  }
 }
   </style>
 
@@ -4816,6 +4869,17 @@ function renderCollection() {
     const el = document.createElement('div');
     el.className = 'collection-item';
 
+    // Фоновый паттерн из молний (статичный)
+    const boltPattern = document.createElement('div');
+    boltPattern.className = 'collection-item-bolts';
+    for (let i = 0; i < 9; i++) {
+      const bolt = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      bolt.setAttribute('viewBox', '0 0 24 32');
+      bolt.innerHTML = '<path d="M14 1L3 18h7l-1 13 12-19h-8z"/>';
+      boltPattern.appendChild(bolt);
+    }
+    el.appendChild(boltPattern);
+
     // Внутрь квадратика — картинка, если есть
     if (item.image) {
       const img = document.createElement('img');
@@ -4855,11 +4919,12 @@ function renderCollection() {
       wrapper.style.transform = 'none';
     }
 
-    // Второй квадратик (красный) — только для редких
+    // Красная лента в правом верхнем углу — только для редких
     if (wrapper.classList.contains('is-rare')) {
-      const bg = document.createElement('div');
-      bg.className = 'collection-item-rare-bg';
-      wrapper.appendChild(bg);
+      const ribbon = document.createElement('div');
+      ribbon.className = 'collection-item-rare-ribbon';
+      ribbon.textContent = 'RARE';
+      el.appendChild(ribbon);
     }
 
     wrapper.appendChild(el);
