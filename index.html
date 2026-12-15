@@ -5777,7 +5777,7 @@ function openCollectionView(item) {
   const lightning = document.getElementById('collectionViewLightning');
   const boltPattern = document.getElementById('collectionViewBoltPattern');
 
-  // Сброс
+  // Сброс (мгновенно, до показа)
   if (rarityEl) {
     rarityEl.textContent = '';
     rarityEl.classList.remove('is-visible', 'is-common', 'is-average', 'is-rare');
@@ -5807,59 +5807,55 @@ function openCollectionView(item) {
     }
   }
 
-  // 1. Вкладка выезжает полностью (0.65 с) → ждём 1000 мс
+  // Сначала показываем вкладку (она выезжает 0.65 с)
   page.classList.remove('is-closing');
   page.classList.add('is-visible');
 
-  // 2. info-box — после того, как вкладка встала
+  // Внутренности — только после того, как вкладка встала (0.65 с + 50 мс запаса)
   collectionViewTimers.push(setTimeout(() => {
     if (infoBox) infoBox.classList.add('is-visible');
-  }, 1000));
+  }, 700));
 
-  // 3. Название + редкость — сразу после info-box
-  collectionViewTimers.push(setTimeout(() => {
-    if (nameEl) {
-      nameEl.textContent = item.name || 'Стикер';
-      nameEl.classList.add('is-visible');
-    }
+  if (nameEl) {
+    nameEl.textContent = item.name || 'Стикер';
+    nameEl.classList.add('is-visible');
+  }
 
-    if (rarityEl && item.rarity) {
-      const rarityRaw = String(item.rarity).trim();
-      const rarityLower = rarityRaw.toLowerCase();
-      rarityEl.textContent = rarityRaw;
-      if (rarityLower === 'common') rarityEl.classList.add('is-common');
-      else if (rarityLower === 'average rarity') rarityEl.classList.add('is-average');
-      else if (rarityLower === 'rare') rarityEl.classList.add('is-rare');
-      rarityEl.classList.add('is-visible');
-    }
-  }, 1050));
+  if (rarityEl && item.rarity) {
+    const rarityRaw = String(item.rarity).trim();
+    const rarityLower = rarityRaw.toLowerCase();
+    rarityEl.textContent = rarityRaw;
+    if (rarityLower === 'common') rarityEl.classList.add('is-common');
+    else if (rarityLower === 'average rarity') rarityEl.classList.add('is-average');
+    else if (rarityLower === 'rare') rarityEl.classList.add('is-rare');
+    rarityEl.classList.add('is-visible');
+  }
 
-  // 4. Картинка / буква — через 450 мс после названия
-  collectionViewTimers.push(setTimeout(() => {
-    if (item.image) {
-      if (imgEl) {
-        imgEl.src = item.image;
+  // Картинка/буква — с задержкой после info-box (0.7 + 0.45 = 1.15 с)
+  if (item.image) {
+    if (imgEl) {
+      imgEl.src = item.image;
+      collectionViewTimers.push(setTimeout(() => {
         imgEl.classList.add('is-visible');
-      }
-    } else {
-      if (letterEl) {
-        letterEl.textContent = (item.name || '?').trim().charAt(0).toUpperCase();
-        letterEl.classList.add('is-visible');
-      }
+      }, 1150));
     }
-  }, 1500));
+  } else {
+    if (letterEl) {
+      letterEl.textContent = (item.name || '?').trim().charAt(0).toUpperCase();
+      collectionViewTimers.push(setTimeout(() => {
+        letterEl.classList.add('is-visible');
+      }, 1150));
+    }
+  }
 
-  // 5. Молнии + свечение — синхронно с картинкой
+  // Молнии + свечение — синхронно с картинкой
   collectionViewTimers.push(setTimeout(() => {
     if (lightning) lightning.classList.add('is-visible');
     if (glow) glow.classList.add('is-visible');
-  }, 1500));
+  }, 1150));
 
-  // 6. Кнопка закрытия — с контентом
-  collectionViewTimers.push(setTimeout(() => {
-    const closeBtn = document.getElementById('collectionViewClose');
-    if (closeBtn) closeBtn.classList.add('is-visible');
-  }, 1000));
+  const closeBtn = document.getElementById('collectionViewClose');
+  if (closeBtn) closeBtn.classList.add('is-visible');
 }
 
 function closeCollectionView() {
@@ -5868,48 +5864,36 @@ function closeCollectionView() {
 
   clearCollectionViewTimers();
 
-  // 1. Сразу убираем кнопку закрытия — она не должна висеть
+  // Сначала убираем кнопку закрытия — она не должна висеть, пока вкладка уезжает
   const closeBtn = document.getElementById('collectionViewClose');
   if (closeBtn) closeBtn.classList.remove('is-visible');
 
-  // 2. Убираем контент плавно (0.3–0.4 с)
-  const infoBox = page.querySelector('.qr-result-info-box');
-  const rarityEl = document.getElementById('collectionViewRarity');
-  const imgEl = document.getElementById('collectionViewImage');
-  const letterEl = document.getElementById('collectionViewLetter');
-  const nameEl = document.getElementById('collectionViewName');
-  const glow = document.getElementById('collectionViewGlow');
-  const lightning = document.getElementById('collectionViewLightning');
+  // Запускаем закрытие вкладки (0.65 с)
+  page.classList.remove('is-visible');
+  page.classList.add('is-closing');
 
-  if (infoBox) infoBox.classList.remove('is-visible');
-  if (rarityEl) rarityEl.classList.remove('is-visible', 'is-common', 'is-average', 'is-rare');
-  if (imgEl) imgEl.classList.remove('is-visible');
-  if (letterEl) letterEl.classList.remove('is-visible');
-  if (nameEl) nameEl.classList.remove('is-visible');
-  if (glow) glow.classList.remove('is-visible');
-  if (lightning) lightning.classList.remove('is-visible');
-
-  // 3. Ждём, пока контент исчезнет (0.45 с), потом уезжает вкладка
+  // Внутренности прячем ТОЛЬКО после того, как вкладка уехала
   collectionViewTimers.push(setTimeout(() => {
-    page.classList.remove('is-visible');
-    page.classList.add('is-closing');
+    page.classList.remove('is-closing');
 
-    // 4. После того, как вкладка уехала (0.65 с) — снимаем is-closing
-    collectionViewTimers.push(setTimeout(() => {
-      page.classList.remove('is-closing');
+    const infoBox = page.querySelector('.qr-result-info-box');
+    const rarityEl = document.getElementById('collectionViewRarity');
+    const imgEl = document.getElementById('collectionViewImage');
+    const letterEl = document.getElementById('collectionViewLetter');
+    const nameEl = document.getElementById('collectionViewName');
+    const glow = document.getElementById('collectionViewGlow');
+    const lightning = document.getElementById('collectionViewLightning');
 
-      // Сброс внутренностей (на всякий случай)
-      if (infoBox) infoBox.classList.remove('is-visible');
-      if (rarityEl) rarityEl.classList.remove('is-visible', 'is-common', 'is-average', 'is-rare');
-      if (imgEl) imgEl.classList.remove('is-visible');
-      if (letterEl) letterEl.classList.remove('is-visible');
-      if (nameEl) nameEl.classList.remove('is-visible');
-      if (glow) glow.classList.remove('is-visible');
-      if (lightning) lightning.classList.remove('is-visible');
+    if (infoBox) infoBox.classList.remove('is-visible');
+    if (rarityEl) rarityEl.classList.remove('is-visible', 'is-common', 'is-average', 'is-rare');
+    if (imgEl) imgEl.classList.remove('is-visible');
+    if (letterEl) letterEl.classList.remove('is-visible');
+    if (nameEl) nameEl.classList.remove('is-visible');
+    if (glow) glow.classList.remove('is-visible');
+    if (lightning) lightning.classList.remove('is-visible');
 
-      clearCollectionViewTimers();
-    }, 700));
-  }, 450));
+    clearCollectionViewTimers();
+  }, 700));
 }
 
 // Обработчик закрытия
