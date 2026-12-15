@@ -2975,6 +2975,55 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
   top: 20px;
   right: 20px;
 }
+
+/* Слоты для значка ивента */
+.qr-result-event-icon,
+.collection-view-event-icon {
+  position: absolute;
+  bottom: 300px;
+  left: 50%;
+  translate: -50% 0;
+  width: 140px;
+  height: 140px;
+  opacity: 0;
+  visibility: hidden;
+  z-index: 3;
+  pointer-events: none;
+  transform: translateY(110px) rotateY(0deg) scale(0.5);
+  transition:
+    opacity 0.3s ease,
+    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0s linear 0.45s;
+}
+
+.qr-result-event-icon.is-visible,
+.collection-view-event-icon.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) rotateY(720deg) scale(1);
+  transition:
+    opacity 0.3s ease,
+    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0s;
+}
+
+.event-icon {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20%;
+  box-sizing: border-box;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.15), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.event-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
   </style>
 
 <script src="snow.js" defer></script>
@@ -4868,6 +4917,53 @@ function saveCollection(collection) {
   } catch {}
 }
 
+// --- РЕЕСТР ИВЕНТОВ ---
+// Ключ → описание значка
+const EVENT_ICONS = {
+  'синий сезонный': {
+    color: '#4aa3df',
+    icon: 'calendar',        // см. ниже — набор иконок
+  },
+  // добавляй сюда новые: 'красный хэллоуин': { color: '#ff3b30', icon: 'pumpkin' }, и т.д.
+};
+
+// Возвращает DOM-элемент со значком ивента
+function renderEventIcon(key) {
+  const normalized = String(key || '').trim().toLowerCase();
+  const config = EVENT_ICONS[normalized];
+
+  const el = document.createElement('div');
+  el.className = 'event-icon';
+
+  // Цвет круга
+  el.style.background = config?.color || '#555';
+
+  // Иконка внутри (SVG)
+  const iconName = config?.icon || 'star';
+  el.innerHTML = getEventIconSvg(iconName);
+
+  return el;
+}
+
+// Набор SVG-иконок
+function getEventIconSvg(name) {
+  const icons = {
+    calendar: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="5" width="18" height="16" rx="2"/>
+      <path d="M3 9h18"/>
+      <path d="M8 3v4M16 3v4"/>
+    </svg>`,
+    star: `<svg viewBox="0 0 24 24" fill="#fff">
+      <path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/>
+    </svg>`,
+    pumpkin: `<svg viewBox="0 0 24 24" fill="#fff">
+      <path d="M12 2c1 2 2 3 4 3-1 1-2 1-3 1 ..."/>
+    </svg>`,
+    // добавляй свои
+  };
+  return icons[name] || icons.star;
+}
+
 function renderCollection() {
   const listEl = document.getElementById('collectionList');
   const emptyEl = document.getElementById('collectionEmpty');
@@ -4918,8 +5014,12 @@ function renderCollection() {
     }
     el.appendChild(boltPattern);
 
-    // Внутрь квадратика — картинка, если есть
-    if (item.image) {
+    const isEvent = (item.kind === 'event') || String(item.type || '').toLowerCase() === 'ивент' || String(item.type || '').toLowerCase() === 'event';
+
+    if (isEvent) {
+      // Ивент — значок по ключу из item.image
+      el.appendChild(renderEventIcon(item.image));
+    } else if (item.image) {
       const img = document.createElement('img');
       img.src = item.image;
       img.alt = item.name || 'Стикер';
@@ -4928,7 +5028,6 @@ function renderCollection() {
       img.draggable = false;
       el.appendChild(img);
     } else {
-      // Если картинки нет — показываем первую букву названия
       const letter = (item.name || '?').charAt(0).toUpperCase();
       el.textContent = letter;
       el.style.fontSize = '20px';
@@ -4992,17 +5091,25 @@ async function fetchCollectionFromServer() {
     const data = await res.json();
 
     if (data.success && Array.isArray(data.stickers)) {
-      // Преобразуем ответ сервера в наш формат
+      const mapItem = s => {
+        const typeRaw = String(s.type || '').trim().toLowerCase();
+        const isEvent = typeRaw === 'ивент' || typeRaw === 'event';
+        return {
+          id: s.id || '',
+          name: s.name || ((isEvent ? 'Ивент ' : 'Стикер ') + (s.id || '')),
+          type: s.type || '—',
+          rarity: s.rarity || '—',
+          image: s.image || '',
+          kind: isEvent ? 'event' : 'sticker',
+          scannedAt: Number(s.scannedAt || s.timestamp || 0)
+        };
+      };
+
+      const all = data.stickers.map(mapItem);
+
       const collection = {
-stickers: data.stickers.map(s => ({
-  id: s.id || '',
-  name: s.name || ('Стикер ' + (s.id || '')),
-  type: s.type || '—',
-  rarity: s.rarity || '—',
-  image: s.image || '', /* <-- ДОБАВИТЬ */
-  scannedAt: Number(s.scannedAt || s.timestamp || 0)
-})),
-        events: [] // Пока ивентов с сервера нет
+        stickers: all.filter(s => s.kind !== 'event'),
+        events: all.filter(s => s.kind === 'event')
       };
 
       saveCollection(collection);
@@ -5797,6 +5904,8 @@ function openCollectionView(item) {
   if (glow) glow.classList.remove('is-visible');
   if (lightning) lightning.classList.remove('is-visible');
   if (infoBox) infoBox.classList.remove('is-visible');
+    const cvEventIconReset = page.querySelector('.collection-view-event-icon');
+  if (cvEventIconReset) cvEventIconReset.classList.remove('is-visible');
 
   if (boltPattern && boltPattern.childElementCount === 0) {
     for (let i = 0; i < 35; i++) {
@@ -5831,8 +5940,29 @@ function openCollectionView(item) {
     rarityEl.classList.add('is-visible');
   }
 
-  // Картинка/буква — с задержкой после info-box (0.7 + 0.45 = 1.15 с)
-  if (item.image) {
+  // Картинка / значок ивента / буква — с задержкой после info-box
+  const cvTypeRaw = String(item.type || '').trim().toLowerCase();
+  const cvIsEvent = (item.kind === 'event') || cvTypeRaw === 'ивент' || cvTypeRaw === 'event';
+
+  if (cvIsEvent) {
+    if (imgEl) {
+      imgEl.classList.remove('is-visible');
+      imgEl.src = '';
+
+      let eventIconSlot = page.querySelector('.collection-view-event-icon');
+      if (!eventIconSlot) {
+        eventIconSlot = document.createElement('div');
+        eventIconSlot.className = 'collection-view-event-icon';
+        imgEl.parentElement.appendChild(eventIconSlot);
+      }
+      eventIconSlot.innerHTML = '';
+      eventIconSlot.appendChild(renderEventIcon(item.image));
+
+      collectionViewTimers.push(setTimeout(() => {
+        eventIconSlot.classList.add('is-visible');
+      }, 1150));
+    }
+  } else if (item.image) {
     if (imgEl) {
       imgEl.src = item.image;
       collectionViewTimers.push(setTimeout(() => {
@@ -5891,6 +6021,9 @@ function closeCollectionView() {
     if (nameEl) nameEl.classList.remove('is-visible');
     if (glow) glow.classList.remove('is-visible');
     if (lightning) lightning.classList.remove('is-visible');
+
+    const cvEventIcon = page.querySelector('.collection-view-event-icon');
+    if (cvEventIcon) cvEventIcon.classList.remove('is-visible');
 
     clearCollectionViewTimers();
   }, 700));
@@ -5958,6 +6091,8 @@ async function handleQrResult(rawCode, isRealScan = false) {
   if (notFoundBox) {
     notFoundBox.classList.remove('is-visible');
   }
+    const qrEventIconReset = page.querySelector('.qr-result-event-icon');
+  if (qrEventIconReset) qrEventIconReset.classList.remove('is-visible');
   const notFoundDotsReset = page.querySelector('.qr-result-notfound-dots');
   if (notFoundDotsReset) {
     notFoundDotsReset.classList.remove('is-visible');
@@ -6057,38 +6192,64 @@ qrResultTimer = setTimeout(() => {
         rarityEl.classList.add('is-visible');
       }
 
-      if (sticker.image) {
-  // Картинка есть — показываем её
-  if (stickerImg) {
-    stickerImg.src = sticker.image;
+      const typeRaw = String(sticker.type || '').trim().toLowerCase();
+      const isEvent = typeRaw === 'ивент' || typeRaw === 'event';
 
-    qrStickerImageTimer = setTimeout(() => {
-      stickerImg.classList.add('is-visible');
-      showQrLightning();
+      if (isEvent) {
+        // Ивент — значок по ключу из sticker.image
+        if (stickerImg) {
+          stickerImg.classList.remove('is-visible');
+          stickerImg.src = '';
 
-      const glow = document.getElementById('qrStickerGlow');
-      if (glow) glow.classList.add('is-visible');
+          let eventIconSlot = page.querySelector('.qr-result-event-icon');
+          if (!eventIconSlot) {
+            eventIconSlot = document.createElement('div');
+            eventIconSlot.className = 'qr-result-event-icon';
+            stickerImg.parentElement.appendChild(eventIconSlot);
+          }
+          eventIconSlot.innerHTML = '';
+          eventIconSlot.appendChild(renderEventIcon(sticker.image));
 
-      qrStickerImageTimer = null;
-    }, 450);
-  }
-} else {
-  // Картинки нет — показываем первую букву названия
-  if (letterEl) {
-    const firstChar = (sticker.name || '?').trim().charAt(0).toUpperCase();
-    letterEl.textContent = firstChar;
+          qrStickerImageTimer = setTimeout(() => {
+            eventIconSlot.classList.add('is-visible');
+            showQrLightning();
 
-    qrStickerImageTimer = setTimeout(() => {
-      letterEl.classList.add('is-visible');
-      showQrLightning();
+            const glow = document.getElementById('qrStickerGlow');
+            if (glow) glow.classList.add('is-visible');
 
-      const glow = document.getElementById('qrStickerGlow');
-      if (glow) glow.classList.add('is-visible');
+            qrStickerImageTimer = null;
+          }, 450);
+        }
+      } else if (sticker.image) {
+        if (stickerImg) {
+          stickerImg.src = sticker.image;
 
-      qrStickerImageTimer = null;
-    }, 450);
-  }
-}
+          qrStickerImageTimer = setTimeout(() => {
+            stickerImg.classList.add('is-visible');
+            showQrLightning();
+
+            const glow = document.getElementById('qrStickerGlow');
+            if (glow) glow.classList.add('is-visible');
+
+            qrStickerImageTimer = null;
+          }, 450);
+        }
+      } else {
+        if (letterEl) {
+          const firstChar = (sticker.name || '?').trim().charAt(0).toUpperCase();
+          letterEl.textContent = firstChar;
+
+          qrStickerImageTimer = setTimeout(() => {
+            letterEl.classList.add('is-visible');
+            showQrLightning();
+
+            const glow = document.getElementById('qrStickerGlow');
+            if (glow) glow.classList.add('is-visible');
+
+            qrStickerImageTimer = null;
+          }, 450);
+        }
+      }
 
       if (infoBox) infoBox.classList.add('has-sticker'); // включаем тень
 
@@ -6211,21 +6372,29 @@ async function claimSticker(stickerId, btn, textEl) {
       const closeBtn = document.querySelector('.qr-result-close');
       if (closeBtn) closeBtn.classList.add('is-visible');
 
-      // Сохраняем стикер в локальную коллекцию
+      // Сохраняем в локальную коллекцию — с учётом типа (стикер / ивент)
       if (stickerId) {
         const collection = getCollection();
-        const alreadyHas = (collection.stickers || []).some(s => s.id === stickerId);
+        const realSticker = result.sticker || {};
+
+        const typeRaw = String(realSticker.type || '').trim().toLowerCase();
+        const isEvent = typeRaw === 'ивент' || typeRaw === 'event';
+
+        const target = isEvent
+          ? (collection.events = collection.events || [])
+          : (collection.stickers = collection.stickers || []);
+
+        const alreadyHas = target.some(s => s.id === stickerId);
+
         if (!alreadyHas) {
-          const realSticker = result.sticker || {};
-          collection.stickers = collection.stickers || [];
-          collection.stickers.push({
-  id: stickerId,
-  name: realSticker.name || ('Стикер ' + stickerId),
-  type: realSticker.type || '—',
-  rarity: realSticker.rarity || '—',
-  image: realSticker.image || '', /* <-- ДОБАВИТЬ */
-  scannedAt: Date.now()
-});
+          target.push({
+            id: stickerId,
+            name: realSticker.name || (isEvent ? ('Ивент ' + stickerId) : ('Стикер ' + stickerId)),
+            type: realSticker.type || '—',
+            rarity: realSticker.rarity || '—',
+            image: realSticker.image || '',
+            scannedAt: Date.now()
+          });
           saveCollection(collection);
         }
       }
