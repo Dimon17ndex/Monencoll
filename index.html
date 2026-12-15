@@ -2805,6 +2805,13 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
     visibility 0s;
 }
 
+/* На мобилках текст ниже — меньше вертикального запаса */
+@media (max-width: 600px) {
+  .qr-result-notfound-text {
+    top: -340px;
+  }
+}
+
 /* Плавная смена текста */
 .qr-result-notfound-text.is-switching {
   opacity: 0;
