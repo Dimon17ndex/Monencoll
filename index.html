@@ -2959,6 +2959,22 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
     left: 6px;
   }
 }
+
+/* Страница просмотра стикера из коллекции */
+.collection-view-page {
+  z-index: 1150; /* чуть выше обычной страницы результата */
+}
+
+/* На странице просмотра нет кнопки «Добавить» — не нужен отступ снизу */
+.collection-view-page .qr-result-buttons {
+  justify-content: flex-end;
+}
+
+.collection-view-page .qr-result-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+}
   </style>
 
 <script src="snow.js" defer></script>
@@ -3335,6 +3351,28 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
   <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
 
+<!-- СТРАНИЦА ПРОСМОТРА СТИКЕРА ИЗ КОЛЛЕКЦИИ -->
+<div class="qr-result-page collection-view-page" id="collectionViewPage">
+  <div class="qr-result-info-box" id="collectionViewInfoBox">
+    <div class="qr-result-lightning" id="collectionViewLightning">
+      <div class="qr-bolt-pattern" id="collectionViewBoltPattern"></div>
+    </div>
+
+    <div class="qr-result-glow" id="collectionViewGlow"></div>
+    <div class="qr-result-rarity" id="collectionViewRarity"></div>
+    <img src="" alt="Стикер" class="qr-result-sticker-image" id="collectionViewImage">
+    <div class="qr-result-sticker-letter" id="collectionViewLetter"></div>
+    <div class="qr-result-sticker-name" id="collectionViewName"></div>
+  </div>
+
+  <div class="qr-result-buttons">
+    <button class="qr-result-close" type="button" aria-label="Закрыть" id="collectionViewClose">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+      </svg>
+    </button>
+  </div>
+</div>
   <script>
     // --- 1. МОЛНИИ ---
     const layer = document.getElementById('bgLightning');
@@ -4930,6 +4968,12 @@ function renderCollection() {
     wrapper.appendChild(el);
     wrapper.appendChild(nameEl);
     listEl.appendChild(wrapper);
+
+    // Клик по карточке — открыть страницу просмотра
+    wrapper.style.cursor = 'pointer';
+    wrapper.addEventListener('click', () => {
+      openCollectionView(item);
+    });
   });
     if (allItems.length > 0) collectionAnimatedOnce = true;
 }
@@ -5709,6 +5753,144 @@ function drawPseudoQr(canvas, text) {
   drawFinder(size - 7, 0);
   drawFinder(0, size - 7);
 }
+
+let collectionViewTimers = [];
+
+function clearCollectionViewTimers() {
+  collectionViewTimers.forEach(t => clearTimeout(t));
+  collectionViewTimers = [];
+}
+
+// --- ПРОСМОТР СТИКЕРА ИЗ КОЛЛЕКЦИИ ---
+function openCollectionView(item) {
+  const page = document.getElementById('collectionViewPage');
+  if (!page || !item) return;
+
+  clearCollectionViewTimers();
+
+  const infoBox = page.querySelector('.qr-result-info-box');
+  const rarityEl = document.getElementById('collectionViewRarity');
+  const imgEl = document.getElementById('collectionViewImage');
+  const letterEl = document.getElementById('collectionViewLetter');
+  const nameEl = document.getElementById('collectionViewName');
+  const glow = document.getElementById('collectionViewGlow');
+  const lightning = document.getElementById('collectionViewLightning');
+  const boltPattern = document.getElementById('collectionViewBoltPattern');
+
+  if (rarityEl) {
+    rarityEl.textContent = '';
+    rarityEl.classList.remove('is-visible', 'is-common', 'is-average', 'is-rare');
+  }
+  if (imgEl) {
+    imgEl.classList.remove('is-visible');
+    imgEl.src = '';
+  }
+  if (letterEl) {
+    letterEl.textContent = '';
+    letterEl.classList.remove('is-visible');
+  }
+  if (nameEl) {
+    nameEl.textContent = '';
+    nameEl.classList.remove('is-visible');
+  }
+  if (glow) glow.classList.remove('is-visible');
+  if (lightning) lightning.classList.remove('is-visible');
+  if (infoBox) infoBox.classList.remove('is-visible');
+
+  if (boltPattern && boltPattern.childElementCount === 0) {
+    for (let i = 0; i < 35; i++) {
+      const bolt = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      bolt.setAttribute('viewBox', '0 0 24 32');
+      bolt.innerHTML = '<path d="M14 1L3 18h7l-1 13 12-19h-8z"/>';
+      boltPattern.appendChild(bolt);
+    }
+  }
+
+  page.classList.remove('is-closing');
+  page.classList.add('is-visible');
+
+  collectionViewTimers.push(setTimeout(() => {
+    if (infoBox) infoBox.classList.add('is-visible');
+  }, 100));
+
+  if (nameEl) {
+    nameEl.textContent = item.name || 'Стикер';
+    nameEl.classList.add('is-visible');
+  }
+
+  if (rarityEl && item.rarity) {
+    const rarityRaw = String(item.rarity).trim();
+    const rarityLower = rarityRaw.toLowerCase();
+    rarityEl.textContent = rarityRaw;
+    if (rarityLower === 'common') rarityEl.classList.add('is-common');
+    else if (rarityLower === 'average rarity') rarityEl.classList.add('is-average');
+    else if (rarityLower === 'rare') rarityEl.classList.add('is-rare');
+    rarityEl.classList.add('is-visible');
+  }
+
+  if (item.image) {
+    if (imgEl) {
+      imgEl.src = item.image;
+      collectionViewTimers.push(setTimeout(() => {
+        imgEl.classList.add('is-visible');
+      }, 450));
+    }
+  } else {
+    if (letterEl) {
+      letterEl.textContent = (item.name || '?').trim().charAt(0).toUpperCase();
+      collectionViewTimers.push(setTimeout(() => {
+        letterEl.classList.add('is-visible');
+      }, 450));
+    }
+  }
+
+  collectionViewTimers.push(setTimeout(() => {
+    if (lightning) lightning.classList.add('is-visible');
+    if (glow) glow.classList.add('is-visible');
+  }, 450));
+
+  const closeBtn = document.getElementById('collectionViewClose');
+  if (closeBtn) closeBtn.classList.add('is-visible');
+}
+
+function closeCollectionView() {
+  const page = document.getElementById('collectionViewPage');
+  if (!page) return;
+
+  clearCollectionViewTimers();
+
+  page.classList.remove('is-visible');
+  page.classList.add('is-closing');
+
+  collectionViewTimers.push(setTimeout(() => {
+    page.classList.remove('is-closing');
+
+    const infoBox = page.querySelector('.qr-result-info-box');
+    const rarityEl = document.getElementById('collectionViewRarity');
+    const imgEl = document.getElementById('collectionViewImage');
+    const letterEl = document.getElementById('collectionViewLetter');
+    const nameEl = document.getElementById('collectionViewName');
+    const glow = document.getElementById('collectionViewGlow');
+    const lightning = document.getElementById('collectionViewLightning');
+
+    if (infoBox) infoBox.classList.remove('is-visible');
+    if (rarityEl) rarityEl.classList.remove('is-visible', 'is-common', 'is-average', 'is-rare');
+    if (imgEl) imgEl.classList.remove('is-visible');
+    if (letterEl) letterEl.classList.remove('is-visible');
+    if (nameEl) nameEl.classList.remove('is-visible');
+    if (glow) glow.classList.remove('is-visible');
+    if (lightning) lightning.classList.remove('is-visible');
+
+    clearCollectionViewTimers();
+  }, 650));
+}
+
+// Обработчик закрытия
+document.addEventListener('click', (e) => {
+  if (e.target.closest('#collectionViewClose')) {
+    closeCollectionView();
+  }
+});
 
 async function handleQrResult(rawCode, isRealScan = false) {
   hideQrLightning();
