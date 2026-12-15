@@ -5777,6 +5777,7 @@ function openCollectionView(item) {
   const lightning = document.getElementById('collectionViewLightning');
   const boltPattern = document.getElementById('collectionViewBoltPattern');
 
+  // Сброс (мгновенно, до показа)
   if (rarityEl) {
     rarityEl.textContent = '';
     rarityEl.classList.remove('is-visible', 'is-common', 'is-average', 'is-rare');
@@ -5806,12 +5807,14 @@ function openCollectionView(item) {
     }
   }
 
+  // Сначала показываем вкладку (она выезжает 0.65 с)
   page.classList.remove('is-closing');
   page.classList.add('is-visible');
 
+  // Внутренности — только после того, как вкладка встала (0.65 с + 50 мс запаса)
   collectionViewTimers.push(setTimeout(() => {
     if (infoBox) infoBox.classList.add('is-visible');
-  }, 100));
+  }, 700));
 
   if (nameEl) {
     nameEl.textContent = item.name || 'Стикер';
@@ -5828,26 +5831,28 @@ function openCollectionView(item) {
     rarityEl.classList.add('is-visible');
   }
 
+  // Картинка/буква — с задержкой после info-box (0.7 + 0.45 = 1.15 с)
   if (item.image) {
     if (imgEl) {
       imgEl.src = item.image;
       collectionViewTimers.push(setTimeout(() => {
         imgEl.classList.add('is-visible');
-      }, 450));
+      }, 1150));
     }
   } else {
     if (letterEl) {
       letterEl.textContent = (item.name || '?').trim().charAt(0).toUpperCase();
       collectionViewTimers.push(setTimeout(() => {
         letterEl.classList.add('is-visible');
-      }, 450));
+      }, 1150));
     }
   }
 
+  // Молнии + свечение — синхронно с картинкой
   collectionViewTimers.push(setTimeout(() => {
     if (lightning) lightning.classList.add('is-visible');
     if (glow) glow.classList.add('is-visible');
-  }, 450));
+  }, 1150));
 
   const closeBtn = document.getElementById('collectionViewClose');
   if (closeBtn) closeBtn.classList.add('is-visible');
@@ -5859,9 +5864,15 @@ function closeCollectionView() {
 
   clearCollectionViewTimers();
 
+  // Сначала убираем кнопку закрытия — она не должна висеть, пока вкладка уезжает
+  const closeBtn = document.getElementById('collectionViewClose');
+  if (closeBtn) closeBtn.classList.remove('is-visible');
+
+  // Запускаем закрытие вкладки (0.65 с)
   page.classList.remove('is-visible');
   page.classList.add('is-closing');
 
+  // Внутренности прячем ТОЛЬКО после того, как вкладка уехала
   collectionViewTimers.push(setTimeout(() => {
     page.classList.remove('is-closing');
 
@@ -5882,7 +5893,7 @@ function closeCollectionView() {
     if (lightning) lightning.classList.remove('is-visible');
 
     clearCollectionViewTimers();
-  }, 650));
+  }, 700));
 }
 
 // Обработчик закрытия
