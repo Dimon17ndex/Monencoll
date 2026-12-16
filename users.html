@@ -51,9 +51,18 @@
       background: #ffffff;
       display: flex;
       flex-direction: column;
-      overflow: hidden;
+        overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
       position: relative;
     }
+
+    .app::-webkit-scrollbar {
+  display: none;
+}
 
     /* --- МОЛНИИ --- */
     .bg-lightning {
@@ -104,13 +113,14 @@
 
     /* --- Пустой контент --- */
     .page-content {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      text-align: center;
-    }
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  min-height: 0;          /* важно — иначе flex-элемент не сжимается */
+}
 
     .page-content p {
       font-family: 'Unbounded', Arial, sans-serif;
