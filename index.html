@@ -3119,6 +3119,43 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
 .main-screen-profile-btn[hidden] {
   display: none;
 }
+
+/* Кнопка перехода на users.html — только на мобилках */
+.header-users-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: none;          /* по умолчанию скрыта */
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  background: linear-gradient(180deg, #4a4a4a 0%, #2a2a2a 60%, #1c1c1c 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease;
+}
+
+.header-users-btn:active {
+  transform: scale(0.92);
+}
+
+.header-users-btn svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+  pointer-events: none;
+}
+
+/* Показываем только на мобилках */
+@media (max-width: 600px) {
+  .header-users-btn {
+    display: flex;
+  }
+}
+
+/* hidden перебивает display — фиксим */
+.header-users-btn[hidden] {
+  display: none;
+}
   </style>
 
 <script src="snow.js" defer></script>
@@ -3142,6 +3179,12 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
             <path class="scan-corner" d="M21 17v2a2 2 0 0 1-2 2h-2"/>
             <path class="scan-corner" d="M7 21H5a2 2 0 0 1-2-2v-2"/>
             <path class="scan-line" d="M7 12h10"/>
+          </svg>
+        </div>
+                <div class="header-users-btn" id="headerUsersBtn" hidden>
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="12" cy="10" r="4" fill="#ffffff"/>
+            <path d="M4 21a8 8 0 0 1 16 0Z" fill="#ffffff"/>
           </svg>
         </div>
         <div class="account-icon" id="accountBtn">
