@@ -3149,6 +3149,8 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
   height: 100%;
   display: block;
 }
+
+.dev-buttons[hidden] { display: none !important; }
   </style>
 
 <script src="snow.js" defer></script>
@@ -3474,7 +3476,7 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
 
 
     <!-- ПЛАВАЮЩИЕ КНОПКИ ТЕСТИРОВАНИЯ -->
-    <div class="dev-buttons" id="devButtons">
+    <div class="dev-buttons" id="devButtons" hidden>
       <button class="dev-btn" id="btnTestR">Текст (R)</button>
       <button class="dev-btn" id="btnTestT">ST-001 (T)</button>
     </div>
