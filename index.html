@@ -6531,6 +6531,29 @@ if (profileAdminBtn) {
     window.location.href = 'admin.html';
   });
 }
+
+// Фикс после перехода / bfcache / resize
+function fixViewport() {
+  // Сброс скролла
+  window.scrollTo(0, 0);
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+
+  // Форсируем reflow
+  document.body.style.display = 'none';
+  void document.body.offsetHeight;
+  document.body.style.display = '';
+}
+
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) {
+    fixViewport();
+  }
+});
+
+window.addEventListener('resize', () => {
+  fixViewport();
+});
   </script>
 </body>
   </html>
