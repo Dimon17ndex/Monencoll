@@ -3602,6 +3602,12 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
     const CLAIM_FUNCTION_URL = 'https://cjzevvwkhkcedamckcqw.supabase.co/functions/v1/monencoll-claim-sticker';
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyJbWdCspnTecWii1Vzsbg4C1W_reeFKZp7nXRbAaZD_uCoSWkBPox_VPupXyNDCNYGgw/exec';
 
+    const ADMIN_USER_ID = 'ab6cfad5-1825-4b4c-b294-0b129bc021d3';
+
+    function isAdmin() {
+      return currentSession?.user?.id === ADMIN_USER_ID;
+    }
+
     const boltSvg = `
       <svg viewBox="-6 0 36 24" xmlns="http://www.w3.org/2000/svg">
         <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/>
@@ -4477,6 +4483,12 @@ if ('serviceWorker' in navigator) {
     }
 
     function openProfileSubpage(tabNumber) {
+      // Защита: подстраница 6 доступна только админу
+      if (String(tabNumber) === '6' && !isAdmin()) {
+        console.warn('Доступ к админ-панели запрещён');
+        return;
+      }
+
       const targetPage = profilePages.find(page => page.dataset.subpage === String(tabNumber));
       if (!targetPage) return;
 
@@ -4503,7 +4515,11 @@ if ('serviceWorker' in navigator) {
       profileTabButtons.addEventListener('click', event => {
         const button = event.target.closest('[data-profile-tab]');
         if (!button) return;
-        openProfileSubpage(button.dataset.profileTab);
+
+        const tab = button.dataset.profileTab;
+        if (tab === '6' && !isAdmin()) return;
+
+        openProfileSubpage(tab);
       });
     }
 
@@ -6651,7 +6667,6 @@ if (btnTestT) {
 // ==========================================
 // АДМИН-ПАНЕЛЬ
 // ==========================================
-const ADMIN_USER_ID = 'ab6cfad5-1825-4b4c-b294-0b129bc021d3';
 
 const adminTabButton = document.getElementById('adminTabButton');
 const adminStatusText = document.getElementById('adminStatusText');
@@ -6837,10 +6852,6 @@ async function loadAdminStickers() {
     }
   };
 })();
-
-function isAdmin() {
-  return currentSession?.user?.id === ADMIN_USER_ID;
-}
 
 function updateAdminTabVisibility() {
   if (!adminTabButton) return;
