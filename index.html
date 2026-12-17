@@ -1126,6 +1126,127 @@
       transform: translateY(9px);
     }
 
+/* ===== АДМИН: РАМКА СО СПИСКОМ ПОЛЬЗОВАТЕЛЕЙ ===== */
+.admin-users-frame {
+  width: calc(100% + 80px);
+  margin: 16px -40px 0;
+  padding: 14px 14px 10px;
+  border: 1px solid rgba(0, 0, 0, 0.10);
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+  box-sizing: border-box;
+}
+
+.admin-users-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px 10px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.admin-users-title {
+  font-family: 'Unbounded', Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: #171717;
+  text-transform: uppercase;
+}
+
+.admin-users-count {
+  font-size: 12px;
+  color: #888;
+}
+
+.admin-users-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0 4px;
+  max-height: 340px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.admin-users-list::-webkit-scrollbar { display: none; }
+
+/* Строка-блок пользователя */
+.admin-user-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f7f7f7;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-sizing: border-box;
+}
+
+.admin-user-row-name {
+  font-family: 'Unbounded', Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  color: #171717;
+  line-height: 1.3;
+  word-break: break-word;
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-user-row-id {
+  font-size: 10px;
+  color: #999;
+  line-height: 1.3;
+  word-break: break-all;
+  margin-top: 3px;
+}
+
+.admin-user-row-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-user-row-badge {
+  flex: 0 0 auto;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #171717;
+  color: #fff;
+}
+
+.admin-user-row.is-admin {
+  background: #fff4f2;
+  border-color: rgba(179, 38, 30, 0.25);
+}
+
+.admin-user-row.is-admin .admin-user-row-badge {
+  background: #b3261e;
+}
+
+.admin-users-empty {
+  padding: 14px 4px;
+  text-align: center;
+  font-size: 13px;
+  color: #888;
+}
+
+.admin-stickers-frame {
+  margin-top: 14px;
+}
+
     .profile-setting-row {
       display: flex;
       align-items: center;
@@ -3283,53 +3404,39 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
 </section>
 
     <section class="profile-subpage" data-subpage="6" hidden>
-      <div class="profile-subpage-header">
-        <button class="profile-subpage-back" type="button" aria-label="Назад к профилю">
-          <svg viewBox="0 0 24 24"><path d="M15.4 5.6 9 12l6.4 6.4L14 19.8 6.2 12 14 4.2z"/></svg>
-        </button>
-        <h3 class="profile-subpage-title">Админ-панель</h3>
-      </div>
+  <div class="profile-subpage-header">
+    <button class="profile-subpage-back" type="button" aria-label="Назад к профилю">
+      <svg viewBox="0 0 24 24"><path d="M15.4 5.6 9 12l6.4 6.4L14 19.8 6.2 12 14 4.2z"/></svg>
+    </button>
+    <h3 class="profile-subpage-title">Админ-панель</h3>
+  </div>
 
-      <p class="profile-subpage-description" id="adminPanelDescription">
-        Управление пользователями и стикерами.
-      </p>
+  <p class="profile-subpage-description">Управление пользователями и стикерами.</p>
 
-      <div class="profile-subpage" style="opacity:1;transform:none;">
-        <div class="profile-setting-row" style="margin-top:16px;">
-          <div class="profile-setting-copy">
-            <div class="profile-setting-name">Статус</div>
-            <div class="profile-setting-hint" id="adminStatusText">—</div>
-          </div>
-        </div>
+  <!-- Рамка со списком пользователей -->
+  <div class="admin-users-frame">
+    <div class="admin-users-header">
+      <span class="admin-users-title">Пользователи</span>
+      <span class="admin-users-count" id="adminUsersCount">—</span>
+    </div>
 
-        <div class="profile-setting-row" style="margin-top:12px;">
-          <div class="profile-setting-copy" style="width:100%;">
-            <div class="profile-setting-name">Найти пользователя</div>
-            <div class="profile-setting-hint">Введите ID или ник (email без @mon)</div>
-            <input id="adminUserQuery" type="text" placeholder="например, ab6cfad5-…  или  nick"
-                   style="width:100%;height:44px;margin-top:8px;border:1px solid #dedede;border-radius:12px;padding:0 12px;font:inherit;font-size:14px;user-select:text;-webkit-user-select:text;outline:none;" />
-            <button id="adminUserSearchBtn" type="button"
-                    style="width:100%;height:44px;margin-top:8px;border:0;border-radius:12px;background:linear-gradient(180deg,#3a3a3a,#171717);color:#fff;font:inherit;font-weight:600;cursor:pointer;">
-              Найти
-            </button>
-          </div>
-        </div>
+    <div class="admin-users-list" id="adminUsersList">
+      <div class="admin-users-empty" id="adminUsersEmpty">Загрузка…</div>
+    </div>
+  </div>
 
-        <div id="adminUserResult" style="margin-top:12px;display:none;">
-          <div class="profile-setting-row">
-            <div class="profile-setting-copy">
-              <div class="profile-setting-name" id="adminUserNick">—</div>
-              <div class="profile-setting-hint" id="adminUserMeta">—</div>
-            </div>
-          </div>
-          <button id="adminResetUserBtn" type="button"
-                  style="width:100%;height:44px;margin-top:10px;border:0;border-radius:12px;background:#b3261e;color:#fff;font:inherit;font-weight:600;cursor:pointer;">
-            Сбросить коллекцию пользователя
-          </button>
-          <div class="profile-setting-note" id="adminActionNote" style="margin-top:8px;"></div>
-        </div>
-      </div>
-    </section>
+  <!-- Рамка «База стикеров Monencoll» -->
+  <div class="admin-users-frame admin-stickers-frame">
+    <div class="admin-users-header">
+      <span class="admin-users-title">База стикеров Monencoll</span>
+      <span class="admin-users-count" id="adminStickersCount">—</span>
+    </div>
+
+    <div class="admin-users-list" id="adminStickersList">
+      <div class="admin-users-empty" id="adminStickersEmpty">Загрузка…</div>
+    </div>
+  </div>
+</section>
   </div>
 
   <button class="auth-submit" id="authLogout" type="button">
@@ -3491,7 +3598,7 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
 
     // Ссылки на внешние сервисы — объявляем ДО всего остального
     const CLAIM_FUNCTION_URL = 'https://cjzevvwkhkcedamckcqw.supabase.co/functions/v1/monencoll-claim-sticker';
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxmJdUGZPD12IxkcI43GCM57_4aNwOMjJS59cXQmGlHcPXuxR6qxC3iGSXM7oqbfa6sCQ/exec';
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyJbWdCspnTecWii1Vzsbg4C1W_reeFKZp7nXRbAaZD_uCoSWkBPox_VPupXyNDCNYGgw/exec';
 
     const boltSvg = `
       <svg viewBox="-6 0 36 24" xmlns="http://www.w3.org/2000/svg">
@@ -6553,6 +6660,181 @@ const adminUserNick = document.getElementById('adminUserNick');
 const adminUserMeta = document.getElementById('adminUserMeta');
 const adminActionNote = document.getElementById('adminActionNote');
 const adminResetUserBtn = document.getElementById('adminResetUserBtn');
+
+// --- СПИСОК ПОЛЬЗОВАТЕЛЕЙ ---
+const adminUsersList = document.getElementById('adminUsersList');
+const adminUsersEmpty = document.getElementById('adminUsersEmpty');
+const adminUsersCount = document.getElementById('adminUsersCount');
+
+const ADMIN_USERS_CACHE_KEY = 'monencoll_admin_users_cache';
+
+function renderAdminUsers(users) {
+  if (!adminUsersList) return;
+  adminUsersList.innerHTML = '';
+
+  if (adminUsersCount) adminUsersCount.textContent = String(users.length);
+
+  if (users.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'admin-users-empty';
+    empty.textContent = 'Пользователей нет.';
+    adminUsersList.appendChild(empty);
+    return;
+  }
+
+  users.forEach(user => {
+    const row = document.createElement('div');
+    row.className = 'admin-user-row';
+    if (user.id === ADMIN_USER_ID) row.classList.add('is-admin');
+
+    const name = document.createElement('div');
+    name.className = 'admin-user-row-name';
+    name.textContent = (user.email || '').replace(/@mon$/, '') || user.id;
+
+    const idEl = document.createElement('div');
+    idEl.className = 'admin-user-row-id';
+    idEl.textContent = user.email || '';
+
+    row.appendChild(name);
+    row.appendChild(idEl);
+
+    if (user.id === ADMIN_USER_ID) {
+      const badge = document.createElement('span');
+      badge.className = 'admin-user-row-badge';
+      badge.textContent = 'admin';
+      row.appendChild(badge);
+    }
+
+    adminUsersList.appendChild(row);
+  });
+}
+
+async function loadAdminUsers() {
+  if (!isAdmin()) return;
+
+  if (adminUsersEmpty) adminUsersEmpty.textContent = 'Загрузка…';
+
+  const { data, error } = await supabaseClient
+    .from('profiles')
+    .select('id, email');
+
+  if (error) {
+    console.error(error);
+    if (adminUsersEmpty) adminUsersEmpty.textContent = 'Ошибка: ' + error.message;
+    return;
+  }
+
+  renderAdminUsers(data || []);
+}
+
+// --- БАЗА СТИКЕРОВ MONENCOLL ---
+const adminStickersList = document.getElementById('adminStickersList');
+const adminStickersEmpty = document.getElementById('adminStickersEmpty');
+const adminStickersCount = document.getElementById('adminStickersCount');
+
+function renderAdminStickers(stickers) {
+  if (!adminStickersList) return;
+  adminStickersList.innerHTML = '';
+
+  if (!stickers || stickers.length === 0) {
+    if (adminStickersCount) adminStickersCount.textContent = '0';
+    const empty = document.createElement('div');
+    empty.className = 'admin-users-empty';
+    empty.textContent = 'Стикеров нет.';
+    adminStickersList.appendChild(empty);
+    return;
+  }
+
+  if (adminStickersCount) adminStickersCount.textContent = String(stickers.length);
+
+  stickers.forEach(s => {
+    const row = document.createElement('div');
+    row.className = 'admin-user-row';
+
+    const copy = document.createElement('div');
+    copy.className = 'admin-user-row-copy';
+
+    const name = document.createElement('div');
+    name.className = 'admin-user-row-name';
+    name.textContent = s.name || '(без имени)';
+
+    const meta = document.createElement('div');
+    meta.className = 'admin-user-row-id';
+    meta.textContent =
+      'ID: ' + (s.id || '—') +
+      '  ·  ' + (s.createdAt || '—');
+
+    copy.appendChild(name);
+    copy.appendChild(meta);
+    row.appendChild(copy);
+
+    const typeRaw = String(s.type || '').trim().toLowerCase();
+    const isEvent = typeRaw === 'ивент' || typeRaw === 'event';
+    const badge = document.createElement('span');
+    badge.className = 'admin-user-row-badge';
+    badge.textContent = isEvent ? 'ивент' : 'стикер';
+    row.appendChild(badge);
+
+    adminStickersList.appendChild(row);
+  });
+}
+
+async function loadAdminStickers() {
+  if (!isAdmin()) return;
+
+  if (adminStickersEmpty) adminStickersEmpty.textContent = 'Загрузка…';
+
+  try {
+    const res = await fetch(SCRIPT_URL + '?allStickers=1');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message || 'Ошибка скрипта');
+
+    const stickers = (data.stickers || []).map(s => ({
+      id: s.id || '',
+      name: s.name || '',
+      type: s.type || '',
+      createdAt: s.createdAt || ''
+    }));
+
+    renderAdminStickers(stickers);
+  } catch (e) {
+    console.error('Не удалось загрузить стикеры:', e);
+    if (adminStickersCount) adminStickersCount.textContent = '—';
+    if (adminStickersEmpty) {
+      adminStickersEmpty.textContent = 'Ошибка: ' + (e?.message || 'неизвестно');
+      adminStickersList.appendChild(adminStickersEmpty);
+    }
+  }
+}
+
+// Загружаем список при открытии подстраницы «Админ-панель»
+(function hookAdminPanelLoad() {
+  if (typeof openProfileSubpage !== 'function') return;
+  const original = openProfileSubpage;
+  openProfileSubpage = function(tabNumber) {
+    original(tabNumber);
+    if (String(tabNumber) === '6') {
+      loadAdminUsers();
+      loadAdminStickers();
+    }
+  };
+})();
+
+// При выходе из аккаунта — очищаем кэш и список
+(function hookAdminUsersOnLogout() {
+  if (typeof renderAuthState !== 'function') return;
+  const original = renderAuthState;
+  renderAuthState = function(session) {
+    original(session);
+    if (!isAdmin()) {
+      try { localStorage.removeItem(ADMIN_USERS_CACHE_KEY); } catch {}
+      if (adminUsersList) adminUsersList.innerHTML = '';
+      if (adminUsersCount) adminUsersCount.textContent = '—';
+    }
+  };
+})();
 
 function isAdmin() {
   return currentSession?.user?.id === ADMIN_USER_ID;
