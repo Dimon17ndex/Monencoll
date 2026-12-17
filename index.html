@@ -1252,6 +1252,145 @@
   margin-top: 14px;
 }
 
+
+/* Регистрация серии стикеров */
+
+.admin-series-frame {
+  margin-top: 14px;
+}
+
+.admin-series-content {
+  padding-top: 12px;
+}
+
+.admin-series-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-series-row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 13px;
+  background: #f7f7f7;
+  border: 1px solid rgba(0,0,0,.07);
+  border-radius: 13px;
+}
+
+.admin-series-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.admin-series-field label {
+  font-size: 10px;
+  color: #888;
+  font-weight: 600;
+}
+
+.admin-series-field input,
+.admin-series-field select,
+.admin-series-field textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border: 1px solid #e5e5e5;
+  border-radius: 9px;
+  outline: none;
+  background: #fff;
+  color: #171717;
+  font: inherit;
+  font-size: 12px;
+}
+
+.admin-series-field textarea {
+  min-height: 65px;
+  resize: vertical;
+}
+
+.admin-series-field input:focus,
+.admin-series-field select:focus,
+.admin-series-field textarea:focus {
+  border-color: #888;
+}
+
+.admin-series-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.admin-series-row-title {
+  font-family: 'Unbounded', Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.admin-series-remove {
+  border: none;
+  background: #ededed;
+  color: #777;
+  border-radius: 8px;
+  width: 29px;
+  height: 29px;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.admin-series-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.admin-series-add {
+  width: 100%;
+  height: 43px;
+  margin-top: 10px;
+  border: 1px dashed #aaa;
+  border-radius: 11px;
+  background: transparent;
+  color: #333;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.admin-series-submit {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 13px;
+  border: none;
+  border-radius: 11px;
+  background: #191919;
+  color: white;
+  font-family: 'Unbounded', Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-series-submit:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+.admin-series-message {
+  min-height: 16px;
+  margin-top: 9px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #777;
+  text-align: center;
+}
+
+
     .profile-setting-row {
       display: flex;
       align-items: center;
@@ -3443,6 +3582,37 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
       <div class="admin-users-empty" id="adminStickersEmpty">Загрузка…</div>
     </div>
   </div>
+
+  <!-- Регистрация серии стикеров -->
+<div class="admin-users-frame admin-series-frame">
+  <div class="admin-users-header">
+    <span class="admin-users-title">Регистрация серии стикеров</span>
+  </div>
+
+  <div class="admin-series-content">
+    <div class="admin-series-rows" id="adminSeriesRows"></div>
+
+    <button
+      class="admin-series-add"
+      id="adminSeriesAdd"
+      type="button"
+      aria-label="Добавить строку"
+    >+</button>
+
+    <button
+      class="admin-series-submit"
+      id="adminSeriesSubmit"
+      type="button"
+    >Утвердить</button>
+
+    <div
+      class="admin-series-message"
+      id="adminSeriesMessage"
+      role="status"
+      aria-live="polite"
+    ></div>
+  </div>
+</div>
 </section>
   </div>
 
@@ -3605,7 +3775,7 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
 
     // Ссылки на внешние сервисы — объявляем ДО всего остального
     const CLAIM_FUNCTION_URL = 'https://cjzevvwkhkcedamckcqw.supabase.co/functions/v1/monencoll-claim-sticker';
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyJbWdCspnTecWii1Vzsbg4C1W_reeFKZp7nXRbAaZD_uCoSWkBPox_VPupXyNDCNYGgw/exec';
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwofzirJHlecB6UQpBT2-xbstQuKVIaBCpNMxGBhngkmL4plNXfEdAtqIJUJW2rlL_KmA/exec';
 
     const ADMIN_USER_ID = 'ab6cfad5-1825-4b4c-b294-0b129bc021d3';
 
@@ -6749,6 +6919,204 @@ async function loadAdminUsers() {
 const adminStickersList = document.getElementById('adminStickersList');
 const adminStickersEmpty = document.getElementById('adminStickersEmpty');
 const adminStickersCount = document.getElementById('adminStickersCount');
+
+
+// =====================================================
+// РЕГИСТРАЦИЯ СЕРИИ СТИКЕРОВ
+// =====================================================
+
+const adminSeriesRows = document.getElementById('adminSeriesRows');
+const adminSeriesAdd = document.getElementById('adminSeriesAdd');
+const adminSeriesSubmit = document.getElementById('adminSeriesSubmit');
+const adminSeriesMessage = document.getElementById('adminSeriesMessage');
+
+function createAdminSeriesRow() {
+  const row = document.createElement('div');
+  row.className = 'admin-series-row';
+
+  row.innerHTML = `
+    <div class="admin-series-row-top">
+      <span class="admin-series-row-title">Новая запись</span>
+      <button class="admin-series-remove" type="button" aria-label="Удалить строку">×</button>
+    </div>
+
+    <div class="admin-series-field">
+      <label>Название (Name)</label>
+      <input class="series-name" type="text" placeholder="Название стикера">
+    </div>
+
+    <div class="admin-series-grid">
+      <div class="admin-series-field">
+        <label>Тип (Type)</label>
+        <select class="series-type">
+          <option value="Sticker">Sticker</option>
+          <option value="Event">Event</option>
+        </select>
+      </div>
+
+      <div class="admin-series-field">
+        <label>Редкость (Rarity)</label>
+        <input class="series-rarity" type="text" placeholder="Common">
+      </div>
+    </div>
+
+    <div class="admin-series-field">
+      <label>Описание (Description)</label>
+      <textarea class="series-description" placeholder="Описание..."></textarea>
+    </div>
+
+    <div class="admin-series-field">
+      <label class="series-image-label">Изображение (imageId)</label>
+      <input class="series-image" type="text" placeholder="Например, ST-001">
+    </div>
+
+    <div class="admin-series-field">
+      <label>Количество экземпляров</label>
+      <input class="series-quantity" type="number" min="1" max="500" value="1">
+    </div>
+  `;
+
+  const typeSelect = row.querySelector('.series-type');
+  const imageLabel = row.querySelector('.series-image-label');
+  const imageInput = row.querySelector('.series-image');
+
+  function updateImageField() {
+    if (typeSelect.value === 'Event') {
+      imageLabel.textContent = 'Код ивента (Image)';
+      imageInput.placeholder = 'Введите код ивента';
+    } else {
+      imageLabel.textContent = 'Изображение (imageId)';
+      imageInput.placeholder = 'Например, ST-001';
+    }
+  }
+
+  typeSelect.addEventListener('change', updateImageField);
+
+  row.querySelector('.admin-series-remove').addEventListener('click', () => {
+    if (adminSeriesRows.children.length <= 1) {
+      adminSeriesMessage.textContent = 'Должна остаться хотя бы одна строка.';
+      return;
+    }
+
+    row.remove();
+    updateAdminSeriesRowTitles();
+  });
+
+  adminSeriesRows.appendChild(row);
+  updateAdminSeriesRowTitles();
+}
+
+function updateAdminSeriesRowTitles() {
+  [...adminSeriesRows.children].forEach((row, index) => {
+    const title = row.querySelector('.admin-series-row-title');
+    if (title) title.textContent = 'Запись №' + (index + 1);
+  });
+}
+
+// Кнопка добавления строки
+adminSeriesAdd?.addEventListener('click', () => {
+  createAdminSeriesRow();
+  adminSeriesMessage.textContent = '';
+});
+
+// Первоначальная строка
+if (adminSeriesRows && adminSeriesRows.children.length === 0) {
+  createAdminSeriesRow();
+}
+
+// Утверждение серии
+adminSeriesSubmit?.addEventListener('click', async () => {
+  if (!isAdmin()) {
+    adminSeriesMessage.textContent = 'Нет доступа.';
+    return;
+  }
+
+  const rows = [...adminSeriesRows.children];
+
+  const items = rows.map(row => ({
+    name: row.querySelector('.series-name').value.trim(),
+    type: row.querySelector('.series-type').value,
+    rarity: row.querySelector('.series-rarity').value.trim(),
+    description: row.querySelector('.series-description').value.trim(),
+    image: row.querySelector('.series-image').value.trim(),
+    quantity: Number(row.querySelector('.series-quantity').value)
+  }));
+
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+
+    if (!item.name || !item.rarity || !item.image) {
+      adminSeriesMessage.textContent =
+        'Заполни обязательные поля в записи №' + (i + 1);
+      return;
+    }
+
+    if (
+      !Number.isInteger(item.quantity) ||
+      item.quantity < 1 ||
+      item.quantity > 500
+    ) {
+      adminSeriesMessage.textContent =
+        'Проверь количество в записи №' + (i + 1);
+      return;
+    }
+  }
+
+  adminSeriesSubmit.disabled = true;
+  adminSeriesSubmit.textContent = 'Регистрация...';
+  adminSeriesMessage.textContent = 'Отправляем данные...';
+
+  try {
+    const { data: sessionData, error: sessionError } =
+      await supabaseClient.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    const session = sessionData?.session;
+
+    if (!session?.access_token || session.user?.id !== ADMIN_USER_ID) {
+      throw new Error('Не удалось подтвердить права администратора.');
+    }
+
+    const response = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'createStickerSeries',
+        accessToken: session.access_token,
+        items: items
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error('Ошибка соединения: HTTP ' + response.status);
+    }
+
+    const result = await response.json();
+
+    if (!result.success) {
+      throw new Error(result.message || 'Не удалось зарегистрировать серию');
+    }
+
+    adminSeriesMessage.textContent =
+      'Успешно зарегистрировано экземпляров: ' + result.created;
+
+    adminSeriesRows.innerHTML = '';
+    createAdminSeriesRow();
+
+    await loadAdminStickers();
+
+  } catch (error) {
+    console.error('Ошибка регистрации серии:', error);
+
+    adminSeriesMessage.textContent =
+      error.message || 'Произошла ошибка регистрации';
+
+  } finally {
+    adminSeriesSubmit.disabled = false;
+    adminSeriesSubmit.textContent = 'Утвердить';
+  }
+});
+
 
 function renderAdminStickers(stickers) {
   if (!adminStickersList) return;
