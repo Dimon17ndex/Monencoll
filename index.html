@@ -954,6 +954,11 @@
       transition: background 0.15s ease-out;
     }
 
+/* Скрываем вкладки с атрибутом hidden */
+.profile-tab-button[hidden] {
+  display: none !important;
+}
+
 /* Иконки вкладок профиля */
 .profile-tab-icon {
   width: 20px;
@@ -4515,11 +4520,7 @@ if ('serviceWorker' in navigator) {
       profileTabButtons.addEventListener('click', event => {
         const button = event.target.closest('[data-profile-tab]');
         if (!button) return;
-
-        const tab = button.dataset.profileTab;
-        if (tab === '6' && !isAdmin()) return;
-
-        openProfileSubpage(tab);
+        openProfileSubpage(button.dataset.profileTab);
       });
     }
 
