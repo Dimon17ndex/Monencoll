@@ -1015,6 +1015,10 @@
   border-radius: 0 0 16px 16px;
 }
 
+/* Админ-кнопка: красный акцент */
+#adminTabButton .profile-tab-icon { stroke: #b3261e; }
+#adminTabButton { color: #b3261e; }
+
     /* --- ВНУТРЕННИЕ СТРАНИЦЫ ПРОФИЛЯ --- */
     .profile-subpages {
       position: relative;
@@ -3191,6 +3195,16 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
 </svg>
     Настройки аккаунта
   </button>
+
+  <!-- Админ-панель — только для владельца -->
+  <button class="profile-tab-button" type="button" data-profile-tab="6" id="adminTabButton" hidden>
+    <svg class="profile-tab-icon" viewBox="0 0 24 24">
+      <path d="M12 3 4 6v6c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V6l-8-3Z"/>
+      <path d="M12 8v5"/>
+      <circle cx="12" cy="16" r="1" fill="currentColor" stroke="none"/>
+    </svg>
+    Админ-панель
+  </button>
   
 </div>
 
@@ -3258,14 +3272,57 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
 Настройка сохраняется для вашего аккаунта.</p>
     </section>
 
-    <section class="profile-subpage" data-subpage="5" hidden>
+        <section class="profile-subpage" data-subpage="5" hidden>
+      ...
+    </section>
+
+    <section class="profile-subpage" data-subpage="6" hidden>
       <div class="profile-subpage-header">
         <button class="profile-subpage-back" type="button" aria-label="Назад к профилю">
           <svg viewBox="0 0 24 24"><path d="M15.4 5.6 9 12l6.4 6.4L14 19.8 6.2 12 14 4.2z"/></svg>
         </button>
-        <h3 class="profile-subpage-title">Настройки аккаунта</h3>
+        <h3 class="profile-subpage-title">Админ-панель</h3>
       </div>
-      <p class="profile-subpage-description">Здесь появятся настройки вашего аккаунта Monencoll.</p>
+
+      <p class="profile-subpage-description" id="adminPanelDescription">
+        Управление пользователями и стикерами.
+      </p>
+
+      <div class="profile-subpage" style="opacity:1;transform:none;">
+        <div class="profile-setting-row" style="margin-top:16px;">
+          <div class="profile-setting-copy">
+            <div class="profile-setting-name">Статус</div>
+            <div class="profile-setting-hint" id="adminStatusText">—</div>
+          </div>
+        </div>
+
+        <div class="profile-setting-row" style="margin-top:12px;">
+          <div class="profile-setting-copy" style="width:100%;">
+            <div class="profile-setting-name">Найти пользователя</div>
+            <div class="profile-setting-hint">Введите ID или ник (email без @mon)</div>
+            <input id="adminUserQuery" type="text" placeholder="например, ab6cfad5-…  или  nick"
+                   style="width:100%;height:44px;margin-top:8px;border:1px solid #dedede;border-radius:12px;padding:0 12px;font:inherit;font-size:14px;user-select:text;-webkit-user-select:text;outline:none;" />
+            <button id="adminUserSearchBtn" type="button"
+                    style="width:100%;height:44px;margin-top:8px;border:0;border-radius:12px;background:linear-gradient(180deg,#3a3a3a,#171717);color:#fff;font:inherit;font-weight:600;cursor:pointer;">
+              Найти
+            </button>
+          </div>
+        </div>
+
+        <div id="adminUserResult" style="margin-top:12px;display:none;">
+          <div class="profile-setting-row">
+            <div class="profile-setting-copy">
+              <div class="profile-setting-name" id="adminUserNick">—</div>
+              <div class="profile-setting-hint" id="adminUserMeta">—</div>
+            </div>
+          </div>
+          <button id="adminResetUserBtn" type="button"
+                  style="width:100%;height:44px;margin-top:10px;border:0;border-radius:12px;background:#b3261e;color:#fff;font:inherit;font-weight:600;cursor:pointer;">
+            Сбросить коллекцию пользователя
+          </button>
+          <div class="profile-setting-note" id="adminActionNote" style="margin-top:8px;"></div>
+        </div>
+      </div>
     </section>
   </div>
 
@@ -6475,6 +6532,128 @@ if (btnTestT) {
     handleQrResult('ST-001');
   });
 }
+
+// ==========================================
+// АДМИН-ПАНЕЛЬ
+// ==========================================
+const ADMIN_USER_ID = 'ab6cfad5-1825-4b4c-b294-0b129bc021d3';
+
+const adminTabButton = document.getElementById('adminTabButton');
+const adminStatusText = document.getElementById('adminStatusText');
+const adminUserQuery = document.getElementById('adminUserQuery');
+const adminUserSearchBtn = document.getElementById('adminUserSearchBtn');
+const adminUserResult = document.getElementById('adminUserResult');
+const adminUserNick = document.getElementById('adminUserNick');
+const adminUserMeta = document.getElementById('adminUserMeta');
+const adminActionNote = document.getElementById('adminActionNote');
+const adminResetUserBtn = document.getElementById('adminResetUserBtn');
+
+function isAdmin() {
+  return currentSession?.user?.id === ADMIN_USER_ID;
+}
+
+function updateAdminTabVisibility() {
+  if (!adminTabButton) return;
+  const visible = isAdmin();
+  adminTabButton.hidden = !visible;
+  if (!visible) {
+    const adminPage = document.querySelector('.profile-subpage[data-subpage="6"]');
+    if (adminPage && !adminPage.hidden) closeProfileSubpage();
+  }
+}
+
+// Обёртка renderAuthState — чтобы кнопка появлялась/исчезала при смене сессии
+(function wrapRenderAuthStateForAdmin() {
+  if (typeof renderAuthState !== 'function') return;
+  const original = renderAuthState;
+  renderAuthState = function(session) {
+    original(session);
+    updateAdminTabVisibility();
+  };
+})();
+
+updateAdminTabVisibility();
+
+// --- Поиск пользователя ---
+async function adminSearchUser() {
+  const raw = (adminUserQuery?.value || '').trim();
+  if (!raw) {
+    adminActionNote.textContent = 'Введите ID или ник.';
+    return;
+  }
+
+  adminUserResult.style.display = 'none';
+  adminActionNote.textContent = 'Ищем…';
+  adminUserSearchBtn.disabled = true;
+
+  try {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw);
+    if (!isUuid) {
+      adminActionNote.textContent = 'Поиск по нику требует таблицы profiles. Введите UUID.';
+      return;
+    }
+
+    const { data, error } = await supabaseClient
+      .from('user_preferences')
+      .select('user_id, updated_at')
+      .eq('user_id', raw)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data) {
+      adminActionNote.textContent = 'Пользователь не найден.';
+      return;
+    }
+
+    adminUserNick.textContent = data.user_id;
+    adminUserMeta.textContent = 'Найден по ID';
+    adminUserResult.style.display = 'block';
+    adminActionNote.textContent = '';
+    adminResetUserBtn.dataset.targetId = data.user_id;
+
+  } catch (e) {
+    console.error(e);
+    adminActionNote.textContent = 'Ошибка поиска: ' + (e?.message || 'неизвестно');
+  } finally {
+    adminUserSearchBtn.disabled = false;
+  }
+}
+
+adminUserSearchBtn?.addEventListener('click', adminSearchUser);
+adminUserQuery?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') adminSearchUser();
+});
+
+// --- Сброс коллекции ---
+adminResetUserBtn?.addEventListener('click', async () => {
+  const targetId = adminResetUserBtn.dataset.targetId;
+  if (!targetId) return;
+  if (!confirm('Сбросить коллекцию пользователя ' + targetId + '?')) return;
+
+  adminResetUserBtn.disabled = true;
+  adminActionNote.textContent = 'Сбрасываем…';
+
+  try {
+    const { error } = await supabaseClient
+      .from('user_collection')
+      .delete()
+      .eq('user_id', targetId);
+
+    if (error) throw error;
+
+    adminActionNote.textContent = 'Коллекция сброшена.';
+    if (targetId === currentSession?.user?.id) {
+      loadCollectionCount();
+      fetchCollectionFromServer();
+    }
+  } catch (e) {
+    console.error(e);
+    adminActionNote.textContent = 'Ошибка сброса: ' + (e?.message || 'неизвестно');
+  } finally {
+    adminResetUserBtn.disabled = false;
+  }
+});
   </script>
 </body>
   </html>
