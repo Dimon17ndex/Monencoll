@@ -6554,6 +6554,28 @@ window.addEventListener('pageshow', (event) => {
 window.addEventListener('resize', () => {
   fixViewport();
 });
+
+// Пересчёт viewport при возврате (bfcache / Google App)
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) {
+    // Форсируем reflow — браузер пересчитает 100dvh
+    document.body.style.display = 'none';
+    void document.body.offsetHeight;
+    document.body.style.display = '';
+
+    // Сброс скролла
+    window.scrollTo(0, 0);
+  }
+});
+
+// На всякий случай — при visibilitychange (когда возвращаешься на вкладку)
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    document.body.style.display = 'none';
+    void document.body.offsetHeight;
+    document.body.style.display = '';
+  }
+});
   </script>
 </body>
   </html>
