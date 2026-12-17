@@ -3024,6 +3024,33 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
   height: 100%;
   display: block;
 }
+
+.profile-admin-btn {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+
+  min-height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #3a3a3a, #171717);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  z-index: 10;
+  transition: opacity 0.3s ease, transform 0.15s ease;
+}
+
+.profile-admin-btn:active {
+  transform: scale(0.97);
+}
+
+.profile-admin-btn[hidden] {
+  display: none;
+}
   </style>
 
 <script src="snow.js" defer></script>
@@ -3194,6 +3221,10 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
   
 </div>
 
+  <button class="profile-admin-btn" id="profileAdminBtn" type="button" hidden>
+    Админ-панель
+  </button>
+
   <div class="profile-subpages" id="profileSubpages">
     <section class="profile-subpage" data-subpage="1" hidden>
       <div class="profile-subpage-header">
@@ -3274,9 +3305,14 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
   <span class="btn-spinner" aria-hidden="true"></span>
 </button>
   <div class="auth-message" id="authAccountMessage" role="status" aria-live="polite"></div>
+
 </div>
+      </div>
+
+  <button class="profile-admin-btn" id="profileAdminBtn" type="button" hidden>
+    Админ-панель
+  </button>
   </div>
-    </div>
 
     <!-- ВЫНЕСЕННЫЕ ЭЛЕМЕНТЫ -->
     <div class="overlay" id="overlay"></div>
@@ -3952,6 +3988,13 @@ function playStickerRevealSound() {
       }
     });
 
+        const profileAdminBtnEl = document.getElementById('profileAdminBtn');
+    if (profileAdminBtnEl) {
+      profileAdminBtnEl.addEventListener('click', () => {
+        window.location.href = 'admin.html';
+      });
+    }
+
     // --- 3. ЛОГИКА КОЛЛЕКЦИИ ---
     sheet.addEventListener('click', (e) => {
       if (e.target.closest('.close-btn')) return;
@@ -4608,6 +4651,13 @@ const password = authPassword.value;
 
       authLoggedOut.hidden = Boolean(user);
       authLoggedIn.hidden = !user;
+
+      // Кнопка «Админ-панель» — только для админа
+      const profileAdminBtn = document.getElementById('profileAdminBtn');
+      if (profileAdminBtn) {
+        const ADMIN_ID = 'ab6cfad5-1825-4b4c-b294-0b129bc021d3';
+        profileAdminBtn.hidden = !(user && user.id === ADMIN_ID);
+      }
 
             if (user) {
         collectionRow.classList.add('is-visible');
@@ -6473,6 +6523,12 @@ if (btnTestR) {
 if (btnTestT) {
   btnTestT.addEventListener('click', () => {
     handleQrResult('ST-001');
+  });
+}
+const profileAdminBtn = document.getElementById('profileAdminBtn');
+if (profileAdminBtn) {
+  profileAdminBtn.addEventListener('click', () => {
+    window.location.href = 'admin.html';
   });
 }
   </script>
