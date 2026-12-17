@@ -3295,6 +3295,227 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
 }
 
 .dev-buttons[hidden] { display: none !important; }
+  
+
+/* =====================================================
+   ПЕЧАТЬ QR-КОДОВ — ЛИСТ A4
+   ===================================================== */
+
+#qrPrintOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  overflow: auto;
+  background: rgba(0, 0, 0, 0.78);
+  font-family: Arial, sans-serif;
+}
+
+#qrPrintOverlay.is-visible {
+  display: flex;
+}
+
+#qrPrintPaper {
+  box-sizing: border-box;
+  width: min(210mm, calc(100vw - 32px));
+  min-height: 297mm;
+  flex: 0 0 auto;
+  padding: 10mm;
+  background: #ffffff;
+  color: #111111;
+  box-shadow: 0 8px 36px rgba(0, 0, 0, 0.35);
+}
+
+#qrPrintGrid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  column-gap: 2mm;
+  row-gap: 7mm;
+  align-items: start;
+}
+
+.qr-print-item {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2mm;
+  break-inside: avoid;
+  page-break-inside: avoid;
+  text-align: center;
+}
+
+.qr-print-code {
+  box-sizing: content-box;
+  width: 25mm;
+  height: 25mm;
+  max-width: 100%;
+  padding: 1.5mm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+}
+
+.qr-print-code canvas,
+.qr-print-code img {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.qr-print-id {
+  max-width: 100%;
+  color: #111111;
+  font-family: Arial, sans-serif;
+  font-size: 9pt;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+#qrPrintActions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex: 0 0 auto;
+}
+
+#qrPrintActions button {
+  min-width: 130px;
+  min-height: 46px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 12px;
+  font-family: Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#qrPrintButton {
+  color: #ffffff;
+  background: #171717;
+}
+
+#qrPrintCancel {
+  color: #222222;
+  background: #eeeeee;
+}
+
+@media (max-width: 600px) {
+  #qrPrintOverlay {
+    justify-content: flex-start;
+    padding: 12px 8px;
+  }
+
+  #qrPrintPaper {
+    width: min(210mm, calc(100vw - 16px));
+    min-height: 0;
+    aspect-ratio: 210 / 297;
+    padding: 5mm;
+  }
+
+  #qrPrintGrid {
+    column-gap: 1mm;
+    row-gap: 3mm;
+  }
+
+  .qr-print-code {
+    width: 25mm;
+    height: 25mm;
+    padding: 1mm;
+  }
+
+  .qr-print-id {
+    font-size: 7pt;
+  }
+}
+
+@page {
+  size: A4 portrait;
+  margin: 8mm;
+}
+
+@media print {
+  html,
+  body {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  #qrPrintOverlay,
+  #qrPrintOverlay * {
+    visibility: visible !important;
+  }
+
+  #qrPrintOverlay {
+    position: absolute !important;
+    inset: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  #qrPrintPaper {
+    width: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
+  #qrPrintGrid {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    column-gap: 2mm !important;
+    row-gap: 6mm !important;
+  }
+
+  .qr-print-item {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .qr-print-code {
+    width: 25mm !important;
+    height: 25mm !important;
+    padding: 1.5mm !important;
+  }
+
+  .qr-print-id {
+    color: #000000 !important;
+    font-size: 8pt !important;
+  }
+
+  #qrPrintActions {
+    display: none !important;
+  }
+}
+
   </style>
 
 <script src="snow.js" defer></script>
@@ -3302,6 +3523,7 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
    <link rel="stylesheet" href="winter.css" />
 
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
 </head>
 <body>
@@ -3769,13 +3991,102 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
     </button>
   </div>
 </div>
+
+
+<!-- СТРАНИЦА ПЕЧАТИ QR-КОДОВ -->
+<div id="qrPrintOverlay" aria-hidden="true">
+  <div id="qrPrintPaper">
+    <div id="qrPrintGrid"></div>
+  </div>
+
+  <div id="qrPrintActions">
+    <button id="qrPrintButton" type="button">Напечатать</button>
+    <button id="qrPrintCancel" type="button">Отмена</button>
+  </div>
+</div>
+
   <script>
+
+    // =====================================================
+    // СТРАНИЦА ПЕЧАТИ QR-КОДОВ
+    // =====================================================
+
+    const qrPrintOverlay = document.getElementById('qrPrintOverlay');
+    const qrPrintGrid = document.getElementById('qrPrintGrid');
+    const qrPrintButton = document.getElementById('qrPrintButton');
+    const qrPrintCancel = document.getElementById('qrPrintCancel');
+
+    function openQrPrintPage(ids) {
+      if (!qrPrintOverlay || !qrPrintGrid) {
+        console.error('Не найдены элементы страницы печати QR-кодов.');
+        return;
+      }
+
+      if (typeof QRCode === 'undefined') {
+        alert('Не удалось загрузить генератор QR-кодов. Проверь подключение к интернету и обнови страницу.');
+        return;
+      }
+
+      const validIds = Array.isArray(ids)
+        ? ids.map(id => String(id || '').trim()).filter(Boolean)
+        : [];
+
+      if (validIds.length === 0) {
+        alert('Сервер не вернул ID созданных экземпляров.');
+        return;
+      }
+
+      qrPrintGrid.innerHTML = '';
+
+      validIds.forEach(id => {
+        const item = document.createElement('div');
+        item.className = 'qr-print-item';
+
+        const code = document.createElement('div');
+        code.className = 'qr-print-code';
+
+        const label = document.createElement('div');
+        label.className = 'qr-print-id';
+        label.textContent = id;
+
+        item.appendChild(code);
+        item.appendChild(label);
+        qrPrintGrid.appendChild(item);
+
+        new QRCode(code, {
+          text: id,
+          width: 240,
+          height: 240,
+          colorDark: '#000000',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      });
+
+      qrPrintOverlay.classList.add('is-visible');
+      qrPrintOverlay.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeQrPrintPage() {
+      if (!qrPrintOverlay) return;
+
+      qrPrintOverlay.classList.remove('is-visible');
+      qrPrintOverlay.setAttribute('aria-hidden', 'true');
+      qrPrintGrid.innerHTML = '';
+    }
+
+    qrPrintButton?.addEventListener('click', () => {
+      window.print();
+    });
+
+    qrPrintCancel?.addEventListener('click', closeQrPrintPage);
+
     // --- 1. МОЛНИИ ---
     const layer = document.getElementById('bgLightning');
 
     // Ссылки на внешние сервисы — объявляем ДО всего остального
     const CLAIM_FUNCTION_URL = 'https://cjzevvwkhkcedamckcqw.supabase.co/functions/v1/monencoll-claim-sticker';
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwofzirJHlecB6UQpBT2-xbstQuKVIaBCpNMxGBhngkmL4plNXfEdAtqIJUJW2rlL_KmA/exec';
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyvp99fjNmD8GQvhaGkraEQLW0mk98YUfntFr8_41u95ZjW7UKB6379WhHYpBIma3pgdA/exec';
 
     const ADMIN_USER_ID = 'ab6cfad5-1825-4b4c-b294-0b129bc021d3';
 
@@ -7104,6 +7415,22 @@ adminSeriesSubmit?.addEventListener('click', async () => {
     createAdminSeriesRow();
 
     await loadAdminStickers();
+
+    // Открываем лист печати только с ID, созданными в этой регистрации.
+    if (Array.isArray(result.ids) && result.ids.length > 0) {
+      if (result.ids.length !== Number(result.created)) {
+        console.warn(
+          'Количество ID не совпадает с количеством созданных записей:',
+          result.ids.length,
+          result.created
+        );
+      }
+
+      openQrPrintPage(result.ids);
+    } else {
+      adminSeriesMessage.textContent =
+        'Серия зарегистрирована. Для печати QR-кодов обнови развёртывание Apps Script.';
+    }
 
   } catch (error) {
     console.error('Ошибка регистрации серии:', error);
