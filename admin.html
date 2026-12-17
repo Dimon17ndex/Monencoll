@@ -207,6 +207,23 @@ window.addEventListener('pageshow', (event) => {
 });
 
 window.addEventListener('resize', fixViewport);
+
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) {
+    document.body.style.display = 'none';
+    void document.body.offsetHeight;
+    document.body.style.display = '';
+    window.scrollTo(0, 0);
+  }
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    document.body.style.display = 'none';
+    void document.body.offsetHeight;
+    document.body.style.display = '';
+  }
+});
   </script>
 </body>
 </html>
