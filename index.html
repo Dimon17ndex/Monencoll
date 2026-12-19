@@ -120,8 +120,12 @@
     }
     .account-icon .icon-profile { opacity: 1; transform: scale(1); }
     .account-icon .icon-back { opacity: 0; transform: scale(0.5); }
+    .account-icon .icon-scan { opacity: 0; transform: scale(0.5); }
     .account-icon.is-back .icon-profile { opacity: 0; transform: scale(0.5); }
     .account-icon.is-back .icon-back { opacity: 1; transform: scale(1); }
+    .account-icon.is-guest-scan .icon-profile { opacity: 0; transform: scale(0.5); }
+    .account-icon.is-guest-scan .icon-back { opacity: 0; transform: scale(0.5); }
+    .account-icon.is-guest-scan .icon-scan { opacity: 1; transform: scale(1); }
 
     /* =========================================
        ГЛАВНЫЙ ЭКРАН (без фото и панели)
@@ -1688,6 +1692,28 @@
       will-change: left, top, width, height, border-radius;
     }
 
+    /* Гостевой сканер: круг плавно появляется у кнопки,
+       затем превращается в обычную прямоугольную панель. */
+    .scanner-clone.login-mode {
+      opacity: 0;
+      border-radius: 50%;
+      transition:
+        left 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+        top 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+        width 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+        height 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+        border-radius 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+        opacity 0.32s ease;
+    }
+
+    .scanner-clone.login-mode.is-visible {
+      opacity: 1;
+    }
+
+    .scanner-clone.login-mode.is-expanded {
+      border-radius: 16px;
+    }
+
           .scanner-clone svg {
       width: 64px;
       height: 64px;
@@ -1739,6 +1765,13 @@
       font-weight: 700;
       letter-spacing: 0.5px;
       text-transform: uppercase;
+    }
+
+    /* Заголовок гостевого входа помещается в одну строку. */
+    .scanner-clone.login-mode .scanner-content h2 {
+      font-size: 13px;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
     }
     .scanner-camera-area {
       width: min(100%, 280px);
@@ -3542,6 +3575,10 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
           <circle cx="12" cy="12" r="10" fill="none" stroke="#333" stroke-width="1.5"/>
           <path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6 1.41-1.41z" fill="#333"/>
         </svg>
+        <svg class="icon-scan" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" fill="none" stroke="#333" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M7 12h10" fill="none" stroke="#333" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
       </div>
     </div>
 
@@ -4511,6 +4548,7 @@ let scannerStream = null;
 let qrScanFrame = null;
 let qrDetected = false;
 let isScannerClosing = false;
+let activeScannerMode = 'sticker';
 
 // 🔊 Звук появления стикера для настоящего сканера
 let stickerRevealAudioContext = null;
@@ -4606,8 +4644,11 @@ function playStickerRevealSound() {
     }
 
     accountBtn.addEventListener('click', () => {
-      // Гостю доступна авторизация только на главном экране.
-      if (!currentSession?.user) return;
+      // Гостю вместо профиля доступен вход по QR-ключу.
+      if (!currentSession?.user) {
+        openScanner(accountBtn, 'login');
+        return;
+      }
 
       if (isProfileOpen) {
         closeProfile();
@@ -5259,6 +5300,7 @@ const password = authPassword.value;
       const prevUserId = currentSession?.user?.id;
       currentSession = session || null;
       const user = currentSession?.user;
+      accountBtn.classList.toggle('is-guest-scan', !user);
 
       if (prevUserId !== user?.id) {
         collectionAnimatedOnce = false;
@@ -5793,10 +5835,11 @@ async function fetchCollectionFromServer() {
 }
 
                 // --- 8. СКАНЕР ---
-    function openScanner() {
-  const addBtn = document.querySelector('.add-btn');
+    function openScanner(triggerButton = null, mode = 'sticker') {
+  const addBtn = triggerButton || document.querySelector('.add-btn');
   if (!addBtn) return;
   if (document.querySelector('.scanner-clone')) return;
+  activeScannerMode = mode;
 
   // ❄️ Скрываем снег
   const snowCanvas = document.getElementById('snowCanvas');
@@ -5837,14 +5880,36 @@ async function fetchCollectionFromServer() {
       const startTop    = rect.top;
 
       const clone = document.createElement('div');
-      clone.className = 'scanner-clone';
+      clone.className = 'scanner-clone' + (mode === 'login' ? ' login-mode' : '');
       clone.style.left = startLeft + 'px';
       clone.style.top = startTop + 'px';
       clone.style.width = rect.width + 'px';
       clone.style.height = rect.height + 'px';
 
-      const originalSvg = addBtn.querySelector('svg');
-      if (originalSvg) clone.appendChild(originalSvg.cloneNode(true));
+      // Для обоих режимов используем один и тот же SVG сканера
+      // из основной кнопки «+»: в нём есть .scan-line с анимацией.
+      // В режиме login меняется только точка, откуда начинается раскрытие.
+      const originalSvg = mode === 'login'
+        ? document.querySelector('.add-btn .scan-icon')
+        : addBtn.querySelector('svg');
+
+      if (originalSvg) {
+        const clonedSvg = originalSvg.cloneNode(true);
+
+        // Убираем классы шапки: они предназначены только для
+        // переключения иконок внутри круглой кнопки аккаунта.
+        clonedSvg.classList.remove('icon-scan', 'icon-profile', 'icon-back');
+
+        // В раскрывающейся панели значок должен быть ярко-белым,
+        // иначе исходный тёмный контур теряется на тёмном фоне.
+        clonedSvg.style.opacity = '1';
+        clonedSvg.style.transform = 'scale(0.4375)';
+        clonedSvg.querySelectorAll('path, line, polyline, polygon, rect, circle').forEach(part => {
+          part.style.stroke = '#ffffff';
+        });
+
+        clone.appendChild(clonedSvg);
+      }
 
       const content = document.createElement('div');
       content.className = 'scanner-content';
@@ -5867,7 +5932,7 @@ async function fetchCollectionFromServer() {
             />
           </svg>
         </button>
-        <h2>Сканер</h2>
+        <h2>${mode === 'login' ? 'Вход по QR-ключу' : 'Сканер'}</h2>
         <div class="scanner-camera-area">
           <div class="scanner-camera-signal" aria-hidden="true">
             <span class="signal-dot"></span>
@@ -5886,13 +5951,21 @@ async function fetchCollectionFromServer() {
   Включить фонарик
 </button>
         </div>
-        <p>Наведите камеру на наклейку Monster Energy, чтобы добавить её в коллекцию.</p>
+        <p>${mode === 'login'
+          ? 'Наведите камеру на QR-ключ для входа в аккаунт Monencoll.'
+          : 'Наведите камеру на наклейку Monster Energy, чтобы добавить её в коллекцию.'}</p>
       `;
       clone.appendChild(content);
 
       document.body.appendChild(clone);
 
-
+      // Для гостевого входа сначала плавно проявляем сам круг
+      // прямо на месте кнопки. Затем он начнёт раскрываться.
+      if (mode === 'login') {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => clone.classList.add('is-visible'));
+        });
+      }
 
             // ─────────────────────────────────────────────
       // 2. Прячем интерфейс — ТАК ЖЕ, как при открытии профиля
@@ -5993,8 +6066,8 @@ const qrContext = qrCanvas.getContext('2d');
 
     frame.classList.add('is-ready');
 
-    // 🔊 Голосовое приветствие при старте сканера
-    if (scannerVoice) {
+    // В режиме входа сканер работает полностью без звуков.
+    if (activeScannerMode === 'sticker' && scannerVoice) {
       try {
         scannerVoice.pause();
         scannerVoice.currentTime = 0;
@@ -6003,8 +6076,8 @@ const qrContext = qrCanvas.getContext('2d');
       } catch {}
     }
 
-    // 🔊 Цепочка: 100 мс → blyng-1 → 300 мс → blyng-2 (цикл)
-    startScannerBlingChain();
+    // Звуковая цепочка нужна только для обычного сканирования наклеек.
+    if (activeScannerMode === 'sticker') startScannerBlingChain();
 
     qrDetected = false;
     qrScanFrame = requestAnimationFrame(scanQrCodeFrame);
@@ -6246,7 +6319,17 @@ async function scanQrCodeFrame() {
   const snowCanvas = document.getElementById('snowCanvas');
   if (snowCanvas) snowCanvas.classList.remove('is-hidden');
 
-  // 🔊 Звук успешного распознавания QR (любого)
+  // В режиме входа не запускаем звуки и не передаём QR в обработчик наклеек.
+  if (activeScannerMode === 'login') {
+    stopScannerCamera();
+    const instruction = content.querySelector('p');
+    if (instruction) {
+      instruction.textContent = 'QR-код распознан. Проверку QR-ключа подключим следующим шагом.';
+    }
+    return;
+  }
+
+  // 🔊 Звук успешного распознавания QR наклейки
   if (qrSuccessVoice) {
     try {
       qrSuccessVoice.pause();
@@ -6319,6 +6402,11 @@ handleQrResult(code.data.trim(), true);
           clone.style.width = rect.width + 'px';
           clone.style.height = rect.height + 'px';
 
+          // После обратного превращения в круг плавно растворяем его.
+          if (mode === 'login') {
+            setTimeout(() => clone.classList.remove('is-visible'), 550);
+          }
+
           // 4. Возвращаем интерфейс — как при закрытии профиля
           setTimeout(() => {
             sheet.classList.remove('hidden');
@@ -6335,7 +6423,7 @@ handleQrResult(code.data.trim(), true);
           // 5. Удаляем клон после завершения сжатия
           setTimeout(() => {
             clone.remove();
-          }, 600);
+          }, mode === 'login' ? 900 : 600);
         }, 450);
       });
     }
