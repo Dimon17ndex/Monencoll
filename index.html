@@ -1256,6 +1256,120 @@
   margin-top: 14px;
 }
 
+/* QR-КЛЮЧИ АККАУНТОВ */
+
+.admin-qr-keys-frame {
+  margin-top: 14px;
+}
+
+.admin-qr-keys-content {
+  padding-top: 12px;
+}
+
+.admin-qr-keys-content .admin-series-field {
+  margin-bottom: 12px;
+}
+
+.admin-qr-keys-content .admin-series-field input,
+.admin-qr-keys-content .admin-series-field select {
+  width: 100%;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #e5e5e5;
+  border-radius: 9px;
+  background: #fff;
+  color: #171717;
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.admin-qr-keys-content .admin-series-field input:focus,
+.admin-qr-keys-content .admin-series-field select:focus {
+  border-color: #888;
+}
+
+.admin-qr-code {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 16px auto 10px;
+  padding: 12px;
+  width: fit-content;
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 12px;
+}
+
+.admin-qr-code img,
+.admin-qr-code canvas {
+  display: block;
+  max-width: 100%;
+}
+
+.admin-qr-secret {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 9px;
+  background: #f5f5f5;
+  color: #333;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-align: center;
+  user-select: text;
+}
+
+.admin-qr-existing {
+  margin-top: 22px;
+  border-top: 1px solid rgba(0,0,0,.08);
+  padding-top: 14px;
+}
+
+.admin-qr-key-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px;
+  border-radius: 11px;
+  background: #f7f7f7;
+}
+
+.admin-qr-key-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-qr-key-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #222;
+  overflow-wrap: anywhere;
+}
+
+.admin-qr-key-date {
+  margin-top: 4px;
+  font-size: 10px;
+  color: #999;
+}
+
+.admin-qr-key-toggle {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: #222;
+  color: #fff;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.admin-qr-key-toggle.is-disabled {
+  background: #e8e8e8;
+  color: #555;
+}
 
 /* Регистрация серии стикеров */
 
@@ -3842,6 +3956,75 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
     </div>
   </div>
 
+<!-- QR-КЛЮЧИ ДЛЯ ВХОДА -->
+<div class="admin-users-frame admin-qr-keys-frame">
+  <div class="admin-users-header">
+    <span class="admin-users-title">QR-ключи аккаунтов</span>
+  </div>
+
+  <div class="admin-qr-keys-content">
+
+    <div class="admin-series-field">
+      <label for="adminQrUser">Аккаунт</label>
+      <select id="adminQrUser">
+        <option value="">Загрузка пользователей...</option>
+      </select>
+    </div>
+
+    <div class="admin-series-field">
+      <label for="adminQrLabel">Название ключа</label>
+      <input
+        id="adminQrLabel"
+        type="text"
+        maxlength="80"
+        placeholder="Например, Основной ключ"
+      >
+    </div>
+
+    <button
+      class="admin-series-submit"
+      id="adminQrCreate"
+      type="button"
+    >
+      Создать QR-ключ
+    </button>
+
+    <div
+      class="admin-series-message"
+      id="adminQrMessage"
+      role="status"
+      aria-live="polite"
+    ></div>
+
+    <div id="adminQrCreated" hidden>
+      <div class="admin-qr-code" id="adminQrCode"></div>
+      <div class="admin-qr-secret" id="adminQrSecret"></div>
+
+      <button
+        class="admin-series-add"
+        id="adminQrCopy"
+        type="button"
+      >
+        Скопировать ключ
+      </button>
+    </div>
+
+    <div class="admin-qr-existing">
+      <div class="admin-users-header">
+        <span class="admin-users-title">Выпущенные ключи</span>
+        <span class="admin-users-count" id="adminQrKeysCount">—</span>
+      </div>
+
+      <div class="admin-users-list" id="adminQrKeysList">
+        <div class="admin-users-empty">
+          Выбери аккаунт.
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
   <!-- Регистрация серии стикеров -->
 <div class="admin-users-frame admin-series-frame">
   <div class="admin-users-header">
@@ -4123,6 +4306,7 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
 
     // Ссылки на внешние сервисы — объявляем ДО всего остального
     const CLAIM_FUNCTION_URL = 'https://cjzevvwkhkcedamckcqw.supabase.co/functions/v1/monencoll-claim-sticker';
+    const QR_LOGIN_FUNCTION_URL = 'https://cjzevvwkhkcedamckcqw.supabase.co/functions/v1/monencoll-qr-login';
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyvp99fjNmD8GQvhaGkraEQLW0mk98YUfntFr8_41u95ZjW7UKB6379WhHYpBIma3pgdA/exec';
 
     const ADMIN_USER_ID = 'ab6cfad5-1825-4b4c-b294-0b129bc021d3';
@@ -5791,6 +5975,13 @@ function renderCollection() {
 
 async function fetchCollectionFromServer() {
   const user = currentSession?.user;
+
+  if (!user) {
+    renderCollection();
+    return;
+  }
+
+  const requestedUserId = user.id;
   if (!user) {
     renderCollection();
     return;
@@ -5802,7 +5993,11 @@ async function fetchCollectionFromServer() {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
 
-    if (data.success && Array.isArray(data.stickers)) {
+    if (
+  currentSession?.user?.id === requestedUserId &&
+  data.success &&
+  Array.isArray(data.stickers)
+) {
       const mapItem = s => {
         const typeRaw = String(s.type || '').trim().toLowerCase();
         const isEvent = typeRaw === 'ивент' || typeRaw === 'event';
@@ -6016,7 +6211,7 @@ const qrCanvas = document.createElement('canvas');
 const qrContext = qrCanvas.getContext('2d');
 
       async function startScannerCamera() {
-  const video = content.querySelector('.scanner-camera-video');
+  const video = document.querySelector('.scanner-clone .scanner-camera-video');
   const frame = content.querySelector('.scanner-camera-frame');
   const placeholder = content.querySelector('.scanner-camera-placeholder');
 
@@ -6268,6 +6463,80 @@ function stopScannerCamera() {
   stopScannerBling();
 }
 
+// ==========================================
+// ВХОД В АККАУНТ ПО QR-КЛЮЧУ
+// ==========================================
+
+async function loginByQrKey(rawKey, scannerContent) {
+  const instruction = scannerContent.querySelector('p');
+
+  if (instruction) {
+    instruction.textContent = 'Проверяем QR-ключ...';
+  }
+
+  try {
+    const response = await fetch(QR_LOGIN_FUNCTION_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': SUPABASE_PUBLISHABLE_KEY
+      },
+      body: JSON.stringify({
+        action: 'login',
+        key: rawKey
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(
+        result.message || 'QR-ключ недействителен.'
+      );
+    }
+
+    if (!result.token_hash) {
+      throw new Error('Сервер не вернул данные для входа.');
+    }
+
+    // Обмениваем одноразовый токен на настоящую сессию Supabase.
+    const { data, error } = await supabaseClient.auth.verifyOtp({
+      token_hash: result.token_hash,
+      type: 'magiclink'
+    });
+
+    if (error) throw error;
+
+    if (!data.session || !data.user) {
+      throw new Error('Не удалось создать сессию аккаунта.');
+    }
+
+    // Разрешаем обработчику авторизации принять новую сессию.
+try {
+  localStorage.removeItem(LOGGED_OUT_FLAG_KEY);
+} catch {}
+
+    // Закрываем сканер.
+    const closeButton = scannerContent.querySelector('.scanner-close');
+    if (closeButton) closeButton.click();
+
+    launchConfetti();
+
+  } catch (error) {
+    console.error('Ошибка входа по QR-ключу:', error);
+
+    const message = error.message || '';
+
+    if (instruction) {
+      instruction.textContent =
+        message.includes('недействителен') ||
+        message.includes('отключён')
+          ? 'QR-ключ недействителен или отключён. Попробуйте другой ключ.'
+          : 'Не удалось выполнить вход. Попробуйте ещё раз.';
+    }
+  }
+}
+
 async function scanQrCodeFrame() {
   if (qrDetected || !scannerStream) return;
 
@@ -6299,9 +6568,10 @@ async function scanQrCodeFrame() {
       );
 
       if (typeof jsQR !== 'function') {
-        console.error('Библиотека jsQR не загружена');
-        return;
-      }
+  console.error('Библиотека jsQR не загружена');
+  qrScanFrame = requestAnimationFrame(scanQrCodeFrame);
+  return;
+}
 
       const code = jsQR(
         imageData.data,
@@ -6319,15 +6589,13 @@ async function scanQrCodeFrame() {
   const snowCanvas = document.getElementById('snowCanvas');
   if (snowCanvas) snowCanvas.classList.remove('is-hidden');
 
-  // В режиме входа не запускаем звуки и не передаём QR в обработчик наклеек.
-  if (activeScannerMode === 'login') {
-    stopScannerCamera();
-    const instruction = content.querySelector('p');
-    if (instruction) {
-      instruction.textContent = 'QR-код распознан. Проверку QR-ключа подключим следующим шагом.';
-    }
-    return;
-  }
+  // Вход по QR-ключу
+if (activeScannerMode === 'login') {
+  stopScannerCamera();
+
+  loginByQrKey(code.data.trim(), content);
+  return;
+}
 
   // 🔊 Звук успешного распознавания QR наклейки
   if (qrSuccessVoice) {
@@ -7311,8 +7579,275 @@ async function loadAdminUsers() {
     return;
   }
 
-  renderAdminUsers(data || []);
+  const users = data || [];
+renderAdminUsers(users);
+
+// Заполняем список аккаунтов для QR-ключей
+const qrUserSelect = document.getElementById('adminQrUser');
+
+if (qrUserSelect) {
+  qrUserSelect.innerHTML = '<option value="">Выбери аккаунт</option>';
+
+  users.forEach(user => {
+    const option = document.createElement('option');
+    option.value = user.id;
+    option.textContent = user.email || user.id;
+    qrUserSelect.appendChild(option);
+  });
 }
+}
+
+
+// ==========================================
+// УПРАВЛЕНИЕ QR-КЛЮЧАМИ ВХОДА
+// ==========================================
+
+const adminQrUser = document.getElementById('adminQrUser');
+const adminQrLabel = document.getElementById('adminQrLabel');
+const adminQrCreate = document.getElementById('adminQrCreate');
+const adminQrMessage = document.getElementById('adminQrMessage');
+const adminQrCreated = document.getElementById('adminQrCreated');
+const adminQrCode = document.getElementById('adminQrCode');
+const adminQrSecret = document.getElementById('adminQrSecret');
+const adminQrCopy = document.getElementById('adminQrCopy');
+const adminQrKeysList = document.getElementById('adminQrKeysList');
+const adminQrKeysCount = document.getElementById('adminQrKeysCount');
+
+let lastCreatedQrKey = '';
+
+async function callQrLoginFunction(payload) {
+  const { data, error } = await supabaseClient.auth.getSession();
+
+  if (error) throw error;
+
+  const session = data?.session;
+
+  if (!session?.access_token || session.user?.id !== ADMIN_USER_ID) {
+    throw new Error('Не удалось подтвердить права администратора.');
+  }
+
+  const response = await fetch(QR_LOGIN_FUNCTION_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'apikey': SUPABASE_PUBLISHABLE_KEY,
+      'Authorization': 'Bearer ' + session.access_token
+    },
+    body: JSON.stringify(payload)
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || 'Ошибка выполнения операции.');
+  }
+
+  return result;
+}
+
+// Загрузка ключей выбранного аккаунта
+async function loadAdminQrKeys() {
+  if (!isAdmin() || !adminQrUser || !adminQrKeysList) return;
+
+  const userId = adminQrUser.value;
+
+  if (!userId) {
+    adminQrKeysList.innerHTML =
+      '<div class="admin-users-empty">Выбери аккаунт.</div>';
+    adminQrKeysCount.textContent = '—';
+    return;
+  }
+
+  adminQrKeysList.innerHTML =
+    '<div class="admin-users-empty">Загрузка ключей…</div>';
+
+  try {
+    const result = await callQrLoginFunction({
+      action: 'list_keys',
+      userId: userId
+    });
+
+    const keys = result.keys || [];
+
+    adminQrKeysCount.textContent = String(keys.length);
+    adminQrKeysList.innerHTML = '';
+
+    if (keys.length === 0) {
+      adminQrKeysList.innerHTML =
+        '<div class="admin-users-empty">Ключей пока нет.</div>';
+      return;
+    }
+
+    keys.forEach(key => {
+      const row = document.createElement('div');
+      row.className = 'admin-qr-key-row';
+
+      const info = document.createElement('div');
+      info.className = 'admin-qr-key-info';
+
+      const name = document.createElement('div');
+      name.className = 'admin-qr-key-name';
+      name.textContent = key.label || 'Без названия';
+
+      const date = document.createElement('div');
+      date.className = 'admin-qr-key-date';
+
+      const created = key.created_at
+        ? new Date(key.created_at).toLocaleDateString('ru-RU')
+        : 'Дата неизвестна';
+
+      const lastUsed = key.last_used_at
+        ? new Date(key.last_used_at).toLocaleString('ru-RU')
+        : 'Ещё не использовался';
+
+      date.textContent =
+        created + ' · ' + lastUsed;
+
+      info.appendChild(name);
+      info.appendChild(date);
+
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'admin-qr-key-toggle';
+
+      toggle.textContent = key.is_active ? 'Отключить' : 'Включить';
+
+      if (!key.is_active) {
+        toggle.classList.add('is-disabled');
+      }
+
+      toggle.addEventListener('click', async () => {
+        toggle.disabled = true;
+
+        try {
+          await callQrLoginFunction({
+            action: 'set_key_active',
+            keyId: key.id,
+            isActive: !key.is_active
+          });
+
+          await loadAdminQrKeys();
+        } catch (error) {
+          alert(error.message || 'Не удалось изменить состояние ключа.');
+          toggle.disabled = false;
+        }
+      });
+
+      row.appendChild(info);
+      row.appendChild(toggle);
+      adminQrKeysList.appendChild(row);
+    });
+
+  } catch (error) {
+    console.error('Ошибка загрузки QR-ключей:', error);
+
+    adminQrKeysList.innerHTML = '';
+
+    const message = document.createElement('div');
+    message.className = 'admin-users-empty';
+    message.textContent = error.message || 'Ошибка загрузки ключей.';
+
+    adminQrKeysList.appendChild(message);
+  }
+}
+
+// Смена выбранного аккаунта
+adminQrUser?.addEventListener('change', () => {
+  lastCreatedQrKey = '';
+
+  if (adminQrCreated) adminQrCreated.hidden = true;
+  if (adminQrMessage) adminQrMessage.textContent = '';
+
+  loadAdminQrKeys();
+});
+
+// Создание нового ключа
+adminQrCreate?.addEventListener('click', async () => {
+  if (!isAdmin()) {
+    adminQrMessage.textContent = 'Нет доступа.';
+    return;
+  }
+
+  const userId = adminQrUser?.value;
+  const label = adminQrLabel?.value.trim();
+
+  if (!userId) {
+    adminQrMessage.textContent = 'Сначала выбери аккаунт.';
+    return;
+  }
+
+  if (!label) {
+    adminQrMessage.textContent = 'Введи название ключа.';
+    return;
+  }
+
+  adminQrCreate.disabled = true;
+  adminQrCreate.textContent = 'Создание…';
+  adminQrMessage.textContent = 'Создаём ключ…';
+
+  try {
+    const result = await callQrLoginFunction({
+      action: 'create_key',
+      userId: userId,
+      label: label
+    });
+
+    if (!result.qr_value) {
+      throw new Error('Сервер не вернул значение QR-ключа.');
+    }
+
+    lastCreatedQrKey = result.qr_value;
+
+    adminQrCode.innerHTML = '';
+
+    if (typeof QRCode === 'undefined') {
+      throw new Error('Генератор QR-кодов не загружен.');
+    }
+
+    new QRCode(adminQrCode, {
+      text: lastCreatedQrKey,
+      width: 220,
+      height: 220,
+      colorDark: '#000000',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M
+    });
+
+    adminQrSecret.textContent = lastCreatedQrKey;
+    adminQrCreated.hidden = false;
+
+    adminQrMessage.textContent = 'QR-ключ успешно создан.';
+
+    await loadAdminQrKeys();
+
+  } catch (error) {
+    console.error('Ошибка создания QR-ключа:', error);
+    adminQrMessage.textContent =
+      error.message || 'Не удалось создать QR-ключ.';
+
+  } finally {
+    adminQrCreate.disabled = false;
+    adminQrCreate.textContent = 'Создать QR-ключ';
+  }
+});
+
+// Копирование созданного ключа
+adminQrCopy?.addEventListener('click', async () => {
+  if (!lastCreatedQrKey) return;
+
+  try {
+    await navigator.clipboard.writeText(lastCreatedQrKey);
+    adminQrCopy.textContent = 'Скопировано!';
+  } catch (error) {
+    adminQrMessage.textContent =
+      'Не удалось скопировать. Выдели ключ и скопируй вручную.';
+  }
+
+  setTimeout(() => {
+    adminQrCopy.textContent = 'Скопировать ключ';
+  }, 1800);
+});
+
 
 // --- БАЗА СТИКЕРОВ MONENCOLL ---
 const adminStickersList = document.getElementById('adminStickersList');
@@ -7741,4 +8276,3 @@ adminResetUserBtn?.addEventListener('click', async () => {
 });
   </script>
 </body>
-  </html>
