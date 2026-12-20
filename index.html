@@ -6516,23 +6516,28 @@ async function loginByQrKey(rawKey, scannerContent) {
       localStorage.removeItem(LOGGED_OUT_FLAG_KEY);
     } catch {}
 
-    // Применяем сессию к UI
+        // Применяем сессию к UI
     saveSessionToCache(data.session);
     renderAuthState(data.session);
 
-    // 🔊 blyng-1 — только при успешном входе
-    if (scannerBling1) {
-      try {
-        scannerBling1.pause();
-        scannerBling1.currentTime = 0;
-        scannerBling1.volume = 0.9;
-        scannerBling1.play().catch(() => {});
-      } catch {}
-    }
-
     // Закрываем сканер.
+    // ВАЖНО: closeButton.click() синхронно вызывает stopScannerBling(),
+    // который делает scannerBling1.pause(). Поэтому звук запускаем ПОСЛЕ.
     const closeButton = scannerContent.querySelector('.scanner-close');
     if (closeButton) closeButton.click();
+
+    // 🔊 blyng-1 — после закрытия сканера, чтобы stopScannerBling()
+    // не успел его перебить.
+    setTimeout(() => {
+      if (scannerBling1) {
+        try {
+          scannerBling1.pause();
+          scannerBling1.currentTime = 0;
+          scannerBling1.volume = 0.9;
+          scannerBling1.play().catch(() => {});
+        } catch {}
+      }
+    }, 150);
 
     launchConfetti();
 
