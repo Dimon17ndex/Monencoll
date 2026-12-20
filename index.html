@@ -3908,6 +3908,17 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
         </label>
       </div>
 
+<div class="profile-setting-row">
+  <div class="profile-setting-copy">
+    <div class="profile-setting-name">Снег</div>
+    <div class="profile-setting-hint">Показывать падающий снег на главном экране.</div>
+  </div>
+  <label class="profile-setting-switch">
+    <input type="checkbox" id="snowToggle" />
+    <span class="profile-setting-slider"></span>
+  </label>
+</div>
+
       <p class="profile-setting-note">По умолчанию эффект включён.<br>
 Настройка сохраняется для вашего аккаунта.</p>
     </section>
@@ -4973,6 +4984,102 @@ if ('serviceWorker' in navigator) {
     const backgroundLightningToggle = document.getElementById('backgroundLightningToggle');
     const BG_LIGHTNING_STORAGE_KEY = 'monencoll_bg_lightning_';
 
+const snowToggle = document.getElementById('snowToggle');
+const SNOW_STORAGE_KEY = 'monencoll_snow_';
+
+let snowEnabled = true;
+let snowPreferencesLoadedFor = null;
+
+function applySnowPreference(enabled) {
+  snowEnabled = enabled !== false;
+
+  if (snowToggle) snowToggle.checked = snowEnabled;
+
+  const snowCanvas = document.getElementById('snowCanvas');
+  if (!snowCanvas) return;
+
+  if (snowEnabled) {
+    snowCanvas.classList.remove('is-hidden');
+    // если у вас есть функция запуска снега — вызовите её здесь
+    // startSnow();
+  } else {
+    snowCanvas.classList.add('is-hidden');
+    // если есть функция остановки — вызовите её здесь
+    // stopSnow();
+  }
+}
+
+async function loadSnowPreference(user) {
+  if (!user?.id) return;
+  if (snowPreferencesLoadedFor === user.id) return;
+  snowPreferencesLoadedFor = user.id;
+
+  const storageKey = SNOW_STORAGE_KEY + user.id;
+
+  let hasCachedValue = false;
+  try {
+    const cached = JSON.parse(localStorage.getItem(storageKey) || 'null');
+    if (typeof cached?.snowEnabled === 'boolean') {
+      hasCachedValue = true;
+      applySnowPreference(cached.snowEnabled);
+    }
+  } catch {}
+
+  if (!hasCachedValue) {
+    applySnowPreference(true);
+  }
+
+  const { data, error } = await supabaseClient
+    .from('user_preferences')
+    .select('snow_enabled')
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  if (currentSession?.user?.id !== user.id) return;
+
+  if (error) {
+    console.warn('Не удалось загрузить настройку снега:', error.message);
+    if (!hasCachedValue) applySnowPreference(true);
+    return;
+  }
+
+  if (typeof data?.snow_enabled === 'boolean') {
+    applySnowPreference(data.snow_enabled);
+    localStorage.setItem(storageKey, JSON.stringify({
+      snowEnabled: data.snow_enabled
+    }));
+  } else if (!hasCachedValue) {
+    applySnowPreference(true);
+  }
+}
+
+async function saveSnowPreference(enabled) {
+  applySnowPreference(enabled);
+
+  const userId = currentSession?.user?.id;
+  if (!userId) return;
+
+  localStorage.setItem(SNOW_STORAGE_KEY + userId, JSON.stringify({
+    snowEnabled: enabled
+  }));
+
+  const { error } = await supabaseClient
+    .from('user_preferences')
+    .upsert({
+      user_id: userId,
+      snow_enabled: enabled,
+      updated_at: new Date().toISOString()
+    }, { onConflict: 'user_id' });
+
+  if (error) {
+    console.warn('Не удалось синхронизировать настройку снега:', error.message);
+  }
+}
+
+snowToggle?.addEventListener('change', () => {
+  saveSnowPreference(snowToggle.checked);
+});
+
     async function loadBackgroundLightningPreference(user) {
   if (!user?.id) return;
   if (bgLightningPreferencesLoadedFor === user.id) return;
@@ -5491,16 +5598,19 @@ const password = authPassword.value;
       }
 
       if (user) {
-        loadProfilePreferences(user);
-        loadBackgroundLightningPreference(user);
-        loadCollectionCount();
-      } else {
-        profilePreferencesLoadedFor = null;
-        bgLightningPreferencesLoadedFor = null;
-        applyProfileEffectsPreference(true);
-        applyBackgroundLightningPreference(true);
-        loadCollectionCount();
-      }
+  loadProfilePreferences(user);
+  loadBackgroundLightningPreference(user);
+  loadSnowPreference(user);
+  loadCollectionCount();
+} else {
+  profilePreferencesLoadedFor = null;
+  bgLightningPreferencesLoadedFor = null;
+  snowPreferencesLoadedFor = null;
+  applyProfileEffectsPreference(true);
+  applyBackgroundLightningPreference(true);
+  applySnowPreference(true);
+  loadCollectionCount();
+}
 
       authLoggedOut.hidden = Boolean(user);
       authLoggedIn.hidden = !user;
