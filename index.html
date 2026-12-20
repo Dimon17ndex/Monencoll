@@ -6512,9 +6512,23 @@ async function loginByQrKey(rawKey, scannerContent) {
     }
 
     // Разрешаем обработчику авторизации принять новую сессию.
-try {
-  localStorage.removeItem(LOGGED_OUT_FLAG_KEY);
-} catch {}
+    try {
+      localStorage.removeItem(LOGGED_OUT_FLAG_KEY);
+    } catch {}
+
+    // Применяем сессию к UI
+    saveSessionToCache(data.session);
+    renderAuthState(data.session);
+
+    // 🔊 blyng-1 — только при успешном входе
+    if (scannerBling1) {
+      try {
+        scannerBling1.pause();
+        scannerBling1.currentTime = 0;
+        scannerBling1.volume = 0.9;
+        scannerBling1.play().catch(() => {});
+      } catch {}
+    }
 
     // Закрываем сканер.
     const closeButton = scannerContent.querySelector('.scanner-close');
@@ -6590,12 +6604,31 @@ async function scanQrCodeFrame() {
   if (snowCanvas) snowCanvas.classList.remove('is-hidden');
 
   // Вход по QR-ключу
-if (activeScannerMode === 'login') {
-  stopScannerCamera();
+  if (activeScannerMode === 'login') {
+    stopScannerCamera();
 
-  loginByQrKey(code.data.trim(), content);
-  return;
-}
+    // 🔊 blyng-2 сразу при распознавании QR — даже если ключ окажется неверным
+    if (scannerBling2) {
+      try {
+        scannerBling2.pause();
+        scannerBling2.currentTime = 0;
+        scannerBling2.volume = 0.9;
+        scannerBling2.play().catch(() => {});
+      } catch {}
+    }
+
+    const instruction = content.querySelector('p');
+    if (instruction) instruction.textContent = 'Проверяем QR-ключ...';
+
+    loginByQrKey(code.data.trim(), content)
+      .finally(() => {
+        if (!currentSession?.user) {
+          qrDetected = false;
+          qrScanFrame = requestAnimationFrame(scanQrCodeFrame);
+        }
+      });
+    return;
+  }
 
   // 🔊 Звук успешного распознавания QR наклейки
   if (qrSuccessVoice) {
