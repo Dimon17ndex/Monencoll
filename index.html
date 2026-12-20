@@ -6522,20 +6522,17 @@ async function loginByQrKey(rawKey, scannerContent) {
 
     // 🔊 blyng-1 — только при успешном входе
     if (scannerBling1) {
-          // Закрываем сканер.
+      try {
+        scannerBling1.pause();
+        scannerBling1.currentTime = 0;
+        scannerBling1.volume = 0.9;
+        scannerBling1.play().catch(() => {});
+      } catch {}
+    }
+
+    // Закрываем сканер.
     const closeButton = scannerContent.querySelector('.scanner-close');
     if (closeButton) closeButton.click();
-
-    // 🔊 blyng-1 — после закрытия сканера, чтобы stopScannerBling()
-    // не успел его перебить.
-    setTimeout(() => {
-      try {
-        loginBling1.pause();
-        loginBling1.currentTime = 0;
-        loginBling1.volume = 0.9;
-        loginBling1.play().catch(() => {});
-      } catch {}
-    }, 150);
 
     launchConfetti();
 
