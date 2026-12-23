@@ -1508,6 +1508,49 @@
   text-align: center;
 }
 
+/* =========================================
+   БАЛАНС ВНУТРЕННЕЙ ВАЛЮТЫ (подстраница профиля)
+   ========================================= */
+
+.profile-currency-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  width: 100%;
+  padding: 28px 20px;
+  margin: 8px 0 22px;
+
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+
+  user-select: none;
+  pointer-events: none;
+}
+
+.profile-currency-value {
+  font-family: 'Unbounded', Arial, sans-serif;
+  font-size: 44px;        /* крупнее, чем в карточке (20px) */
+  font-weight: 500;
+  line-height: 1;
+  color: #171717;
+  font-variant-numeric: tabular-nums;
+  min-width: 1ch;
+  text-align: right;
+}
+
+.profile-currency-bolt {
+  width: 48px;            /* крупнее, чем в карточке (24px) */
+  height: 48px;
+  display: block;
+  fill: #ffcc00;          /* жёлтая молния */
+  stroke: rgba(0, 0, 0, 0.15);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+  flex: 0 0 auto;
+}
 
     .profile-setting-row {
       display: flex;
@@ -2852,6 +2895,54 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
   }
 }
 
+/* Бейдж валюты в шапке панели коллекции */
+.collection-currency-badge {
+  position: absolute;
+  top: 76px;             /* было 84px — ещё чуть выше (collection-header на 110px) */
+  right: 24px;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+
+  pointer-events: none;
+  user-select: none;
+
+  font-family: 'Unbounded', Arial, sans-serif;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+  color: #ffffff;
+  z-index: 11;
+
+  /* Скрыт, пока панель закрыта */
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(6px);
+  transition:
+    opacity 0.35s ease,
+    transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0s linear 0.35s;
+}
+
+/* Показывается только когда панель открыта */
+.bottom-sheet.open .collection-currency-badge {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  transition:
+    opacity 0.35s ease,
+    transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0s;
+}
+
+.collection-currency-badge .currency-bolt {
+  fill: #ffcc00;
+  stroke: rgba(0, 0, 0, 0.15);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+
 /* Заголовок коллекции */
 .collection-header {
   position: absolute;
@@ -2892,6 +2983,52 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
 
 .qr-result-sticker-letter.is-visible {
   display: block;
+}
+
+/* =========================================
+   ВНУТРЕННЯЯ ВАЛЮТА (бейдж в карточке коллекции)
+   ========================================= */
+
+.collection-card {
+  position: relative;
+}
+
+.currency-badge {
+  position: absolute;
+  right: 6px;             /* было 12px — сдвиг вправо на 6px */
+
+  bottom: 10px;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+
+  pointer-events: none;
+  user-select: none;
+
+  font-family: 'Unbounded', Arial, sans-serif;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+  color: #000000;
+}
+
+.currency-value {
+  min-width: 1ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  transition: opacity 0.25s ease;
+}
+
+.currency-bolt {
+  width: 24px;            /* было 18px — крупнее */
+  height: 24px;
+  display: block;
+  fill: #ffcc00;          /* жёлтая молния */
+  stroke: rgba(0, 0, 0, 0.15);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+  flex: 0 0 auto;
 }
 
 /* --- КОРОБКА «СТИКЕР НЕ НАЙДЕН» --- */
@@ -3714,6 +3851,14 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
     <span class="counter-spinner" id="collectionCounterSpinner" aria-hidden="true"></span>
   </div>
   <div class="subtitle">У вас в коллекции</div>
+
+  <!-- Внутренняя валюта -->
+  <div class="currency-badge" id="currencyBadge" aria-label="Внутренняя валюта">
+    <span class="currency-value" id="currencyValue">0</span>
+    <svg class="currency-bolt" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/>
+    </svg>
+  </div>
 </div>
                 <div class="add-btn">
           <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" class="scan-icon">
@@ -3870,14 +4015,23 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
     </section>
 
     <section class="profile-subpage" data-subpage="3" hidden>
-      <div class="profile-subpage-header">
-        <button class="profile-subpage-back" type="button" aria-label="Назад к профилю">
-          <svg viewBox="0 0 24 24"><path d="M15.4 5.6 9 12l6.4 6.4L14 19.8 6.2 12 14 4.2z"/></svg>
-        </button>
-        <h3 class="profile-subpage-title">Внутренняя валюта</h3>
-      </div>
-      <p class="profile-subpage-description">Здесь будет отображаться баланс и история внутренней валюты.</p>
-    </section>
+  <div class="profile-subpage-header">
+    <button class="profile-subpage-back" type="button" aria-label="Назад к профилю">
+      <svg viewBox="0 0 24 24"><path d="M15.4 5.6 9 12l6.4 6.4L14 19.8 6.2 12 14 4.2z"/></svg>
+    </button>
+    <h3 class="profile-subpage-title">Внутренняя валюта</h3>
+  </div>
+
+  <!-- Крупный бейдж валюты -->
+  <div class="profile-currency-card" aria-label="Баланс внутренней валюты">
+    <span class="profile-currency-value" id="profileCurrencyValue">0</span>
+    <svg class="profile-currency-bolt" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/>
+    </svg>
+  </div>
+
+  <p class="profile-subpage-description">Здесь будет отображаться баланс и история внутренней валюты.</p>
+</section>
 
     <section class="profile-subpage" data-subpage="4" hidden>
       <div class="profile-subpage-header">
@@ -4088,6 +4242,14 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
         </svg>
       </div>
       <div class="collection-header" id="collectionHeader">У вас 0 в коллекции</div>
+
+  <!-- Внутренняя валюта (в шапке панели коллекции) -->
+  <div class="collection-currency-badge" id="collectionCurrencyBadge" aria-label="Внутренняя валюта">
+    <span class="currency-value" id="collectionCurrencyValue">0</span>
+    <svg class="currency-bolt" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/>
+    </svg>
+  </div>
 
       <div class="extra-content" id="collectionContent">
         <p class="collection-empty" id="collectionEmpty">У вас пока нет стикеров и ивентов</p>
@@ -5675,6 +5837,43 @@ async function loadCollectionCount() {
     collectionCard.classList.remove('is-loading');
   }
 }
+
+// --- ВНУТРЕННЯЯ ВАЛЮТА ---
+const currencyValueEl = document.getElementById('currencyValue');
+
+function setCurrencyValue(value) {
+  const num = Number(value);
+  const text = Number.isFinite(num) ? String(num) : '0';
+
+  const main = document.getElementById('currencyValue');
+  if (main) main.textContent = text;
+
+  const inSheet = document.getElementById('collectionCurrencyValue');
+  if (inSheet) inSheet.textContent = text;
+
+  const inProfile = document.getElementById('profileCurrencyValue');
+  if (inProfile) inProfile.textContent = text;
+}
+
+setCurrencyValue(0);
+
+const collectionCurrencyValueEl = document.getElementById('collectionCurrencyValue');
+
+function setCurrencyValue(value) {
+  const num = Number(value);
+  const text = Number.isFinite(num) ? String(num) : '0';
+
+  const main = document.getElementById('currencyValue');
+  if (main) main.textContent = text;
+
+  const inSheet = document.getElementById('collectionCurrencyValue');
+  if (inSheet) inSheet.textContent = text;
+}
+
+setCurrencyValue(0);
+
+// Пока значение 0 — можно вызвать сразу
+setCurrencyValue(0);
 
     // 1. Мгновенно показываем состояние из кэша — без ожидания сети.
     (function bootstrapFromCache() {
