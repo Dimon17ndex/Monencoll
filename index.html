@@ -9280,9 +9280,10 @@ window.addEventListener('beforeunload', () => {
     original(session);
     if (currentSession?.user) {
       startPresencePing();
+      startCurrencyRealtime();
     } else {
       stopPresencePing();
-      // при выходе тоже говорим, что оффлайн
+      stopCurrencyRealtime();
       sendOfflineBeacon();
     }
   };
@@ -9425,5 +9426,60 @@ async function loadAdminPresenceMap() {
     original();
   };
 })();
+
+// ==========================================
+// REALTIME: мгновенное обновление валюты
+// ==========================================
+
+let currencyChannel = null;
+
+function startCurrencyRealtime() {
+  const user = currentSession?.user;
+  if (!user?.id) return;
+  if (currencyChannel) return;
+
+  currencyChannel = supabaseClient
+    .channel('currency-' + user.id)
+    .on(
+      'postgres_changes',
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'user_preferences',
+        filter: `user_id=eq.${user.id}`
+      },
+      (payload) => {
+        const p = payload.new;
+        if (typeof p?.currency !== 'number') return;
+        setCurrencyValue(p.currency);
+        try {
+          localStorage.setItem(
+            CURRENCY_STORAGE_KEY + user.id,
+            JSON.stringify({ currency: p.currency })
+          );
+        } catch {}
+      }
+    )
+    .subscribe((status) => {
+      console.log('[realtime] currency status:', status);
+    });
+}
+
+// При возврате фокуса на вкладку — перезапросить валюту
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  const user = currentSession?.user;
+  if (!user?.id) return;
+  currencyLoadedFor = null;
+  loadCurrencyPreference(user);
+});
+
+function stopCurrencyRealtime() {
+  if (currencyChannel) {
+    supabaseClient.removeChannel(currencyChannel);
+    currencyChannel = null;
+  }
+}
+
   </script>
 </body>
