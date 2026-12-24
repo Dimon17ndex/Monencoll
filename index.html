@@ -8239,8 +8239,12 @@ function renderAdminUsers(users, lastSeenMap = new Map()) {
     idEl.textContent = user.email || '';
 
     const presenceInfo = lastSeenMap.get(user.id);
-    const isOnline = Boolean(presenceInfo?.isOnline);
+    const ONLINE_FALLBACK_MS = 3 * 60 * 1000; // 3 минуты — страховка от крэша/потери сети
+
     const lastSeenDate = presenceInfo?.lastSeen ? new Date(presenceInfo.lastSeen) : null;
+    const isOnline = Boolean(presenceInfo?.isOnline)
+      && lastSeenDate
+      && (Date.now() - lastSeenDate.getTime()) < ONLINE_FALLBACK_MS;
 
     const presence = document.createElement('span');
     presence.className = 'admin-user-row-presence' + (isOnline ? ' is-online' : '');
@@ -9205,7 +9209,7 @@ function startPresencePing() {
   stopPresencePing();
   if (!currentSession?.user?.id) return;
   sendPresencePing(true);
-  presenceTimer = setInterval(() => sendPresencePing(true), 45 * 1000);
+  presenceTimer = setInterval(() => sendPresencePing(true), 30 * 1000);
 }
 
 function stopPresencePing() {
@@ -9254,6 +9258,12 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', () => {
   if (!currentSession?.user) return;
   stopPresencePing();
+  sendOfflineBeacon();
+});
+
+// Дубль на beforeunload — на случай, если pagehide не сработал
+window.addEventListener('beforeunload', () => {
+  if (!currentSession?.user) return;
   sendOfflineBeacon();
 });
 
@@ -9326,16 +9336,52 @@ function startAdminPresenceRealtime() {
     )
     .subscribe((status) => {
       console.log('[realtime] admin-presence status:', status);
+
+      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        console.warn('[realtime] presence channel error, reconnecting…');
+        setTimeout(() => {
+          stopAdminPresenceRealtime();
+          startAdminPresenceRealtime();
+          loadAdminPresenceMap().then(map => {
+            renderAdminUsers(adminUsersCache, map);
+          });
+        }, 2000);
+      }
     });
+
+  // Периодический перезапрос presence-карты — страховка от потерянных Realtime-событий
+  if (window.__presenceRefreshTimer) clearInterval(window.__presenceRefreshTimer);
+  window.__presenceRefreshTimer = setInterval(() => {
+    const adminPage = document.querySelector('.profile-subpage[data-subpage="6"]');
+    if (!adminPage || adminPage.hidden) return;
+    loadAdminPresenceMap().then(map => {
+      renderAdminUsers(adminUsersCache, map);
+    });
+  }, 15 * 1000); // раз в 15 сек
 }
+
+      // Если WebSocket отвалился — переподключаемся
+      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        console.warn('[realtime] presence channel error, reconnecting…');
+        setTimeout(() => {
+          stopAdminPresenceRealtime();
+          startAdminPresenceRealtime();
+          loadAdminPresenceMap().then(map => {
+            renderAdminUsers(adminUsersCache, map);
+          });
+        }, 2000);
+      }
 
 function stopAdminPresenceRealtime() {
   if (adminPresenceChannel) {
     supabaseClient.removeChannel(adminPresenceChannel);
     adminPresenceChannel = null;
   }
+  if (window.__presenceRefreshTimer) {
+    clearInterval(window.__presenceRefreshTimer);
+    window.__presenceRefreshTimer = null;
+  }
 }
-
 async function loadAdminPresenceMap() {
   const { data: prefs, error } = await supabaseClient
     .from('user_preferences')
