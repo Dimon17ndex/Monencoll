@@ -8207,6 +8207,8 @@ const adminUsersList = document.getElementById('adminUsersList');
 const adminUsersEmpty = document.getElementById('adminUsersEmpty');
 const adminUsersCount = document.getElementById('adminUsersCount');
 
+let adminUsersCache = [];
+
 const ADMIN_USERS_CACHE_KEY = 'monencoll_admin_users_cache';
 
 function renderAdminUsers(users, lastSeenMap = new Map()) {
@@ -8223,8 +8225,6 @@ function renderAdminUsers(users, lastSeenMap = new Map()) {
     return;
   }
 
-  const ONLINE_THRESHOLD_MS = 2 * 60 * 1000; // 2 минуты
-
   users.forEach(user => {
     const row = document.createElement('div');
     row.className = 'admin-user-row';
@@ -8238,10 +8238,9 @@ function renderAdminUsers(users, lastSeenMap = new Map()) {
     idEl.className = 'admin-user-row-id';
     idEl.textContent = user.email || '';
 
-    // Статус «в сети»
-    const lastSeen = lastSeenMap.get(user.id);
-    const lastSeenDate = lastSeen ? new Date(lastSeen) : null;
-    const isOnline = lastSeenDate && (Date.now() - lastSeenDate.getTime()) < ONLINE_THRESHOLD_MS;
+    const presenceInfo = lastSeenMap.get(user.id);
+    const isOnline = Boolean(presenceInfo?.isOnline);
+    const lastSeenDate = presenceInfo?.lastSeen ? new Date(presenceInfo.lastSeen) : null;
 
     const presence = document.createElement('span');
     presence.className = 'admin-user-row-presence' + (isOnline ? ' is-online' : '');
@@ -8284,17 +8283,20 @@ async function loadAdminUsers() {
   // Отдельно подтягиваем last_seen_at из user_preferences
   const { data: prefs, error: prefsError } = await supabaseClient
     .from('user_preferences')
-    .select('user_id, last_seen_at');
+    .select('user_id, last_seen_at, is_online');
 
   if (prefsError) {
-    console.warn('Не удалось загрузить last_seen_at:', prefsError.message);
+    console.warn('Не удалось загрузить presence:', prefsError.message);
   }
 
-  const lastSeenMap = new Map();
-  (prefs || []).forEach(p => lastSeenMap.set(p.user_id, p.last_seen_at));
+  const presenceMap = new Map();
+  (prefs || []).forEach(p => presenceMap.set(p.user_id, {
+    lastSeen: p.last_seen_at,
+    isOnline: p.is_online
+  }));
 
-  const users = data || [];
-  renderAdminUsers(users, lastSeenMap);
+  adminUsersCache = data || [];
+  renderAdminUsers(adminUsersCache, presenceMap);
 
   // Заполняем список аккаунтов для QR-ключей
   const qrUserSelect = document.getElementById('adminQrUser');
@@ -8302,7 +8304,7 @@ async function loadAdminUsers() {
   if (qrUserSelect) {
     qrUserSelect.innerHTML = '<option value="">Выбери аккаунт</option>';
 
-    users.forEach(user => {
+    (adminUsersCache || []).forEach(user => {
       const option = document.createElement('option');
       option.value = user.id;
       option.textContent = user.email || user.id;
@@ -8859,19 +8861,6 @@ async function loadAdminStickers() {
   }
 }
 
-// Загружаем список при открытии подстраницы «Админ-панель»
-(function hookAdminPanelLoad() {
-  if (typeof openProfileSubpage !== 'function') return;
-  const original = openProfileSubpage;
-  openProfileSubpage = function(tabNumber) {
-    original(tabNumber);
-    if (String(tabNumber) === '6') {
-      loadAdminUsers();
-      loadAdminStickers();
-    }
-  };
-})();
-
 // При выходе из аккаунта — очищаем кэш и список
 (function hookAdminUsersOnLogout() {
   if (typeof renderAuthState !== 'function') return;
@@ -9188,31 +9177,25 @@ function handleAdminUserRowClick(event, user) {
 }
 
 // ==========================================
-// ОТСЛЕЖИВАНИЕ АКТИВНОСТИ ПОЛЬЗОВАТЕЛЯ
+// ОТСЛЕЖИВАНИЕ АКТИВНОСТИ ПОЛЬЗОВАТЕЛЯ (Realtime + оффлайн при уходе)
 // ==========================================
 
 let presenceTimer = null;
-let presenceCurrentUser = null;
 
-async function sendPresencePing() {
+async function sendPresencePing(isOnline = true) {
   const user = currentSession?.user;
   if (!user?.id) return;
-
-  // Если вкладка скрыта — не считаем пользователя в сети
-  if (document.hidden) return;
+  if (isOnline && document.hidden) return;
 
   try {
-    const { error } = await supabaseClient
+    await supabaseClient
       .from('user_preferences')
       .upsert({
         user_id: user.id,
         last_seen_at: new Date().toISOString(),
+        is_online: isOnline,
         updated_at: new Date().toISOString()
       }, { onConflict: 'user_id' });
-
-    if (error) {
-      console.warn('Не удалось отправить presence:', error.message);
-    }
   } catch (e) {
     console.warn('Ошибка presence:', e);
   }
@@ -9220,13 +9203,9 @@ async function sendPresencePing() {
 
 function startPresencePing() {
   stopPresencePing();
-
-  const user = currentSession?.user;
-  if (!user?.id) return;
-
-  presenceCurrentUser = user.id;
-  sendPresencePing();
-  presenceTimer = setInterval(sendPresencePing, 45 * 1000); // каждые 45 сек
+  if (!currentSession?.user?.id) return;
+  sendPresencePing(true);
+  presenceTimer = setInterval(() => sendPresencePing(true), 45 * 1000);
 }
 
 function stopPresencePing() {
@@ -9234,22 +9213,41 @@ function stopPresencePing() {
     clearInterval(presenceTimer);
     presenceTimer = null;
   }
-  presenceCurrentUser = null;
 }
 
-// При возврате на вкладку — сразу пингуем, при скрытии — перестаём
+// Мгновенный оффлайн при уходе со страницы (закрытие вкладки/браузера)
+function sendOfflineBeacon() {
+  const user = currentSession?.user;
+  if (!user?.id) return;
+
+  const url = `${SUPABASE_URL}/rest/v1/rpc/set_user_offline`;
+  const body = JSON.stringify({ p_user_id: user.id });
+
+  try {
+    const blob = new Blob([body], { type: 'application/json' });
+    navigator.sendBeacon(url, blob);
+  } catch (e) {
+    console.warn('sendBeacon failed:', e);
+  }
+}
+
+// При сворачивании вкладки — мгновенный оффлайн
 document.addEventListener('visibilitychange', () => {
   if (!currentSession?.user) return;
+
   if (document.hidden) {
     stopPresencePing();
+    sendPresencePing(false);
   } else {
     startPresencePing();
   }
 });
 
-// При уходе со страницы — ставим оффлайн (по возможности)
+// При закрытии страницы — оффлайн через sendBeacon
 window.addEventListener('pagehide', () => {
+  if (!currentSession?.user) return;
   stopPresencePing();
+  sendOfflineBeacon();
 });
 
 // Хук в renderAuthState
@@ -9262,7 +9260,111 @@ window.addEventListener('pagehide', () => {
       startPresencePing();
     } else {
       stopPresencePing();
+      // при выходе тоже говорим, что оффлайн
+      sendOfflineBeacon();
     }
+  };
+})();
+
+// ==========================================
+// REALTIME: обновление статуса пользователей в админке
+// ==========================================
+
+let adminPresenceChannel = null;
+
+function startAdminPresenceRealtime() {
+  if (adminPresenceChannel) return;
+  if (!isAdmin()) return;
+
+  adminPresenceChannel = supabaseClient
+    .channel('admin-presence')
+    .on(
+      'postgres_changes',
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'user_preferences'
+      },
+      (payload) => {
+        const p = payload.new;
+        if (!p?.user_id) return;
+
+        // обновляем только если открыта админка
+        const adminPage = document.querySelector('.profile-subpage[data-subpage="6"]');
+        if (!adminPage || adminPage.hidden) return;
+
+        // обновляем карту
+        const presenceMap = new Map();
+        // собираем из кэша users
+        (adminUsersCache || []).forEach(u => {
+          // если это тот же пользователь — берём новые данные
+          if (u.id === p.user_id) {
+            presenceMap.set(u.id, {
+              lastSeen: p.last_seen_at,
+              isOnline: p.is_online
+            });
+          }
+        });
+
+        // проще: перезапросить карту у Supabase
+        loadAdminPresenceMap().then(map => {
+          renderAdminUsers(adminUsersCache, map);
+        });
+      }
+    )
+    .subscribe((status) => {
+      console.log('[realtime] admin-presence status:', status);
+    });
+}
+
+function stopAdminPresenceRealtime() {
+  if (adminPresenceChannel) {
+    supabaseClient.removeChannel(adminPresenceChannel);
+    adminPresenceChannel = null;
+  }
+}
+
+async function loadAdminPresenceMap() {
+  const { data: prefs, error } = await supabaseClient
+    .from('user_preferences')
+    .select('user_id, last_seen_at, is_online');
+
+  if (error) {
+    console.warn('presence map load error:', error.message);
+    return new Map();
+  }
+
+  const map = new Map();
+  (prefs || []).forEach(p => map.set(p.user_id, {
+    lastSeen: p.last_seen_at,
+    isOnline: p.is_online
+  }));
+  return map;
+}
+
+// Запуск при открытии админки
+(function hookAdminRealtimeOnSubpage() {
+  if (typeof openProfileSubpage !== 'function') return;
+  const original = openProfileSubpage;
+  openProfileSubpage = function(tabNumber) {
+    original(tabNumber);
+    if (String(tabNumber) === '6') {
+      loadAdminUsers();
+      loadAdminStickers();
+      startAdminPresenceRealtime();
+    } else {
+      stopAdminPresenceRealtime();
+    }
+  };
+})();
+
+// Остановка при закрытии профиля
+(function hookAdminRealtimeOnClose() {
+  if (typeof closeProfile !== 'function') return;
+  const original = closeProfile;
+  closeProfile = function() {
+    stopAdminPresenceRealtime();
+    original();
   };
 })();
   </script>
