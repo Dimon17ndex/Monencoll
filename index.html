@@ -1186,6 +1186,7 @@
 
 /* Строка-блок пользователя */
 .admin-user-row {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -4021,6 +4022,39 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
 .profile-currency-card.is-size-xxs .profile-currency-bolt {
   width: 28px;
   height: 28px;
+}
+
+/* Статус «в сети» */
+.admin-user-row-presence {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #c7c7c7;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.04);
+
+  pointer-events: none;
+}
+
+.admin-user-row-presence.is-online {
+  background: #2ecc71;
+  box-shadow: 0 0 8px rgba(46, 204, 113, 0.6);
+}
+
+.admin-user-row-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.admin-user-row-last-seen {
+  font-size: 10px;
+  color: #999;
 }
   </style>
 
@@ -8175,7 +8209,7 @@ const adminUsersCount = document.getElementById('adminUsersCount');
 
 const ADMIN_USERS_CACHE_KEY = 'monencoll_admin_users_cache';
 
-function renderAdminUsers(users) {
+function renderAdminUsers(users, lastSeenMap = new Map()) {
   if (!adminUsersList) return;
   adminUsersList.innerHTML = '';
 
@@ -8188,6 +8222,8 @@ function renderAdminUsers(users) {
     adminUsersList.appendChild(empty);
     return;
   }
+
+  const ONLINE_THRESHOLD_MS = 2 * 60 * 1000; // 2 минуты
 
   users.forEach(user => {
     const row = document.createElement('div');
@@ -8202,8 +8238,20 @@ function renderAdminUsers(users) {
     idEl.className = 'admin-user-row-id';
     idEl.textContent = user.email || '';
 
+    // Статус «в сети»
+    const lastSeen = lastSeenMap.get(user.id);
+    const lastSeenDate = lastSeen ? new Date(lastSeen) : null;
+    const isOnline = lastSeenDate && (Date.now() - lastSeenDate.getTime()) < ONLINE_THRESHOLD_MS;
+
+    const presence = document.createElement('span');
+    presence.className = 'admin-user-row-presence' + (isOnline ? ' is-online' : '');
+    presence.title = isOnline
+      ? 'В сети'
+      : (lastSeenDate ? 'Был(а) ' + lastSeenDate.toLocaleString('ru-RU') : 'Нет данных');
+
     row.appendChild(name);
     row.appendChild(idEl);
+    row.appendChild(presence);
 
     if (user.id === ADMIN_USER_ID) {
       const badge = document.createElement('span');
@@ -8212,7 +8260,6 @@ function renderAdminUsers(users) {
       row.appendChild(badge);
     }
 
-    // Клик по строке — контекстное меню
     row.addEventListener('click', (e) => handleAdminUserRowClick(e, user));
 
     adminUsersList.appendChild(row);
@@ -8234,22 +8281,34 @@ async function loadAdminUsers() {
     return;
   }
 
+  // Отдельно подтягиваем last_seen_at из user_preferences
+  const { data: prefs, error: prefsError } = await supabaseClient
+    .from('user_preferences')
+    .select('user_id, last_seen_at');
+
+  if (prefsError) {
+    console.warn('Не удалось загрузить last_seen_at:', prefsError.message);
+  }
+
+  const lastSeenMap = new Map();
+  (prefs || []).forEach(p => lastSeenMap.set(p.user_id, p.last_seen_at));
+
   const users = data || [];
-renderAdminUsers(users);
+  renderAdminUsers(users, lastSeenMap);
 
-// Заполняем список аккаунтов для QR-ключей
-const qrUserSelect = document.getElementById('adminQrUser');
+  // Заполняем список аккаунтов для QR-ключей
+  const qrUserSelect = document.getElementById('adminQrUser');
 
-if (qrUserSelect) {
-  qrUserSelect.innerHTML = '<option value="">Выбери аккаунт</option>';
+  if (qrUserSelect) {
+    qrUserSelect.innerHTML = '<option value="">Выбери аккаунт</option>';
 
-  users.forEach(user => {
-    const option = document.createElement('option');
-    option.value = user.id;
-    option.textContent = user.email || user.id;
-    qrUserSelect.appendChild(option);
-  });
-}
+    users.forEach(user => {
+      const option = document.createElement('option');
+      option.value = user.id;
+      option.textContent = user.email || user.id;
+      qrUserSelect.appendChild(option);
+    });
+  }
 }
 
 
@@ -9127,5 +9186,84 @@ function handleAdminUserRowClick(event, user) {
   positionMenu(menu, x, y);
   activeContextMenu = menu;
 }
+
+// ==========================================
+// ОТСЛЕЖИВАНИЕ АКТИВНОСТИ ПОЛЬЗОВАТЕЛЯ
+// ==========================================
+
+let presenceTimer = null;
+let presenceCurrentUser = null;
+
+async function sendPresencePing() {
+  const user = currentSession?.user;
+  if (!user?.id) return;
+
+  // Если вкладка скрыта — не считаем пользователя в сети
+  if (document.hidden) return;
+
+  try {
+    const { error } = await supabaseClient
+      .from('user_preferences')
+      .upsert({
+        user_id: user.id,
+        last_seen_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'user_id' });
+
+    if (error) {
+      console.warn('Не удалось отправить presence:', error.message);
+    }
+  } catch (e) {
+    console.warn('Ошибка presence:', e);
+  }
+}
+
+function startPresencePing() {
+  stopPresencePing();
+
+  const user = currentSession?.user;
+  if (!user?.id) return;
+
+  presenceCurrentUser = user.id;
+  sendPresencePing();
+  presenceTimer = setInterval(sendPresencePing, 45 * 1000); // каждые 45 сек
+}
+
+function stopPresencePing() {
+  if (presenceTimer !== null) {
+    clearInterval(presenceTimer);
+    presenceTimer = null;
+  }
+  presenceCurrentUser = null;
+}
+
+// При возврате на вкладку — сразу пингуем, при скрытии — перестаём
+document.addEventListener('visibilitychange', () => {
+  if (!currentSession?.user) return;
+  if (document.hidden) {
+    stopPresencePing();
+  } else {
+    startPresencePing();
+  }
+});
+
+// При уходе со страницы — ставим оффлайн (по возможности)
+window.addEventListener('pagehide', () => {
+  stopPresencePing();
+});
+
+// Хук в renderAuthState
+(function hookPresenceOnAuth() {
+  if (typeof renderAuthState !== 'function') return;
+  const original = renderAuthState;
+  renderAuthState = function(session) {
+    original(session);
+    if (currentSession?.user) {
+      startPresencePing();
+    } else {
+      stopPresencePing();
+    }
+  };
+})();
   </script>
 </body>
