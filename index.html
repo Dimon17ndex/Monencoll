@@ -12,6 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&display=swap" rel="stylesheet" />
+
   <style>
     * {
       box-sizing: border-box;
@@ -4185,13 +4186,13 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: currentColor;
+  background: var(--c1, #ffcc00);
   box-shadow:
-    0 0 6px currentColor,
-    0 0 14px currentColor,
-    0 0 24px currentColor;
-  opacity: 0.95;
-  animation: garland-blink 2.4s ease-in-out infinite;
+    0 0 10px var(--c1, #ffcc00),
+    0 0 22px var(--c1, #ffcc00),
+    0 0 36px var(--c1, #ffcc00);
+  animation: garland-switch var(--blink-duration, 1.8s) ease-in-out infinite;
+  animation-delay: var(--blink-delay, 0s);
 }
 
 /* Патрон сверху */
@@ -4220,12 +4221,11 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
   50%      { transform: rotate(3deg); }
 }
 
-/* Мигание — с разной фазой (через --i) */
-@keyframes garland-blink {
-  0%, 100% { opacity: 0.55; }
-  50%      { opacity: 1; }
+@keyframes garland-switch {
+  0%   { background: var(--c1); box-shadow: 0 0 10px var(--c1), 0 0 22px var(--c1), 0 0 36px var(--c1); }
+  50%  { background: var(--c2); box-shadow: 0 0 10px var(--c2), 0 0 22px var(--c2), 0 0 36px var(--c2); }
+  100% { background: var(--c1); box-shadow: 0 0 10px var(--c1), 0 0 22px var(--c1), 0 0 36px var(--c1); }
 }
-
 /* Скрытие (например, если пользователь отключил декор) */
 .garland.is-hidden {
   opacity: 0;
@@ -4265,6 +4265,7 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
 
   <!-- Гирлянда в левом верхнем углу -->
 <div class="garland" id="garland" aria-hidden="true"></div>
+<div class="garland" id="garlandRight" aria-hidden="true" style="left: 240px; width: 150px;"></div>
 
     <div class="header">
       <h1>Monencoll</h1>
@@ -9793,12 +9794,27 @@ function buildGarland(container, {
     }
 
     const bulb = document.createElement('span');
-    bulb.className = 'garland-bulb ' + COLORS[i % COLORS.length];
-    bulb.style.left = (x - 6) + 'px';
-    bulb.style.top = y + 'px';
-    bulb.style.animationDelay = (i * 0.2) + 's';
-    bulb.style.setProperty('--i', i);
-    bulb.style.setProperty('--blink-delay', (i * 0.25) + 's');
+    const PAIRS = [
+  ['#ff3b30', '#ffcc00'],
+  ['#34c759', '#4aa3df'],
+  ['#ff2d55', '#4aa3df'],
+  ['#ffcc00', '#34c759'],
+  ['#4aa3df', '#ff2d55'],
+];
+const pair = PAIRS[i % PAIRS.length];
+
+const groupA = { dur: 0.4, delay: 0 };
+const groupB = { dur: 0.4, delay: 0.2 };
+const g = (i % 2 === 0) ? groupA : groupB;
+
+bulb.className = 'garland-bulb';
+bulb.style.left = (x - 6) + 'px';
+bulb.style.top = y + 'px';
+bulb.style.setProperty('--c1', pair[0]);
+bulb.style.setProperty('--c2', pair[1]);
+bulb.style.setProperty('--i', i);
+bulb.style.setProperty('--blink-duration', g.dur + 's');
+bulb.style.setProperty('--blink-delay', g.delay + 's');
 
     container.appendChild(bulb);
   }
@@ -9814,6 +9830,17 @@ buildGarland(document.getElementById('garland'), {
   ctrlY: 105,
   endX: 240,
   endY: 0
+});
+
+buildGarland(document.getElementById('garlandRight'), {
+  width: 150,
+  bulbs: 5,
+  startX: 0,
+  startY: 0,
+  ctrlX: 75,
+  ctrlY: 85,        // было 40 → стало 85: сильнее провисание
+  endX: 150,
+  endY: 56
 });
   </script>
 </body>
