@@ -4138,6 +4138,116 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
   font-weight: 500;
   color: #d8d8d8;
 }
+
+/* =========================================
+   ГИРЛЯНДА (левый верхний угол)
+   ========================================= */
+
+.garland {
+  position: absolute;
+  top: 0;                 /* было 0 — оставляем, но дуга теперь поднимается вправо-вверх */
+  left: 0;
+  width: 360px;           /* было 240 — длиннее вправо */
+  height: 90px;           /* было 80 — чуть выше */
+  pointer-events: none;
+  z-index: 15;            /* выше шапки (10) */
+  overflow: visible;
+}
+
+.garland-wire {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.garland-wire path {
+  fill: none;
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.garland-bulb {
+  position: absolute;
+  width: 12px;
+  height: 16px;
+  border-radius: 50% 50% 45% 45%;
+  transform-origin: 50% 0%;
+  animation: garland-sway 3.2s ease-in-out infinite;
+}
+
+/* Лампочка: свечение и цвет */
+.garland-bulb::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  box-shadow:
+    0 0 6px currentColor,
+    0 0 14px currentColor,
+    0 0 24px currentColor;
+  opacity: 0.95;
+  animation: garland-blink 2.4s ease-in-out infinite;
+}
+
+/* Патрон сверху */
+.garland-bulb::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+/* Цвета лампочек */
+.garland-bulb.is-red    { color: #ff3b30; }
+.garland-bulb.is-yellow { color: #ffcc00; }
+.garland-bulb.is-green  { color: #34c759; }
+.garland-bulb.is-blue   { color: #4aa3df; }
+.garland-bulb.is-pink   { color: #ff2d55; }
+
+/* Покачивание */
+@keyframes garland-sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50%      { transform: rotate(3deg); }
+}
+
+/* Мигание — с разной фазой (через --i) */
+@keyframes garland-blink {
+  0%, 100% { opacity: 0.55; }
+  50%      { opacity: 1; }
+}
+
+/* Скрытие (например, если пользователь отключил декор) */
+.garland.is-hidden {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+
+/* =========================================
+   ГИРЛЯНДА (правый верхний угол)
+   ========================================= */
+
+.garland--right {
+  left: auto;
+  right: 0;
+  width: 260px;           /* было 360 — короче */
+  height: 70px;           /* было 90 — ниже */
+}
+
+/* Зеркалим SVG-провод: дуга идёт справа налево */
+.garland--right .garland-wire {
+  transform: scaleX(-1);
+}
   </style>
 
 <script src="snow.js" defer></script>
@@ -4152,6 +4262,9 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
   <div class="app" id="app">
   <div class="bg-lightning" id="bgLightning"></div>
   <div class="app-toast-stack" id="appToastStack" aria-live="polite"></div>
+
+  <!-- Гирлянда в левом верхнем углу -->
+<div class="garland" id="garland" aria-hidden="true"></div>
 
     <div class="header">
       <h1>Monencoll</h1>
@@ -9631,5 +9744,76 @@ function showAppToast({ title, subtitle, duration = 3500 }) {
   }, duration);
 }
 
+// ==========================================
+// ГИРЛЯНДА (декор в верхних углах)
+// ==========================================
+
+function buildGarland(container, {
+  width, bulbs,
+  startX, startY, ctrlX, ctrlY, endX, endY,
+  mirror = false,
+  colors,
+  wireOffsetY = 0,
+  startWireOffsetY = null,
+  tiltBulbs = 0
+}) {
+  if (!container) return;
+
+  const COLORS = colors || ['is-red', 'is-yellow', 'is-green', 'is-blue', 'is-pink'];
+
+  // 1. Провод (дуга) — SVG
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('class', 'garland-wire');
+  svg.setAttribute('viewBox', `0 0 ${width} 90`);
+  svg.setAttribute('preserveAspectRatio', 'none');
+
+  const path = document.createElementNS(svgNS, 'path');
+  const startOffset = startWireOffsetY === null ? wireOffsetY : startWireOffsetY;
+  path.setAttribute(
+    'd',
+    `M ${startX} ${startY + startOffset} Q ${ctrlX} ${ctrlY + wireOffsetY} ${endX} ${endY + wireOffsetY}`
+  );
+  svg.appendChild(path);
+
+  container.appendChild(svg);
+
+  // 2. Лампочки вдоль дуги
+  const P0 = { x: startX, y: startY };
+  const P1 = { x: ctrlX,  y: ctrlY  };
+  const P2 = { x: endX,   y: endY   };
+
+  for (let i = 0; i < bulbs; i++) {
+    const u = (i + 0.5) / bulbs;
+    let x = (1 - u) * (1 - u) * P0.x + 2 * (1 - u) * u * P1.x + u * u * P2.x;
+    const y = (1 - u) * (1 - u) * P0.y + 2 * (1 - u) * u * P1.y + u * u * P2.y;
+
+    if (mirror) {
+      x = width - x;
+    }
+
+    const bulb = document.createElement('span');
+    bulb.className = 'garland-bulb ' + COLORS[i % COLORS.length];
+    bulb.style.left = (x - 6) + 'px';
+    bulb.style.top = y + 'px';
+    bulb.style.animationDelay = (i * 0.2) + 's';
+    bulb.style.setProperty('--i', i);
+    bulb.style.setProperty('--blink-delay', (i * 0.25) + 's');
+
+    container.appendChild(bulb);
+  }
+}
+
+// Левая гирлянда
+buildGarland(document.getElementById('garland'), {
+  width: 360,
+  bulbs: 9,
+  startX: 0,
+  startY: 80,
+  ctrlX: 110,
+  ctrlY: 105,
+  endX: 240,
+  endY: 0
+});
   </script>
 </body>
