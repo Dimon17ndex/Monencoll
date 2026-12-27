@@ -138,6 +138,28 @@
       transition: opacity 0.4s ease;
     }
 
+    .main-screen .decor-tree {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;            /* было 150px → 90px */
+  transform: translateX(-50%);
+  width: 560px;
+  max-width: none;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  z-index: 0;
+  opacity: 0.95;
+  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.35));
+  transition: opacity 0.4s ease;
+}
+
+/* Чтобы гирлянды/снег/молнии были поверх ёлки, если они выше по z-index */
+.main-screen .decor-tree.is-hidden {
+  opacity: 0;
+}
+
     .guest-screen {
       position: absolute;
       inset: 0;
@@ -4287,7 +4309,15 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
     </div>
 
     <div class="main-screen" id="mainScreen">
-      <div class="guest-screen" id="guestScreen" hidden>
+
+  <img
+    src="images/decor/Lush Unadorned Evergreen Christmas Tree.png"
+    alt=""
+    class="decor-tree"
+    aria-hidden="true"
+    draggable="false"
+  >
+  <div class="guest-screen" id="guestScreen" hidden>
         <div class="guest-message" id="guestMessage" aria-live="polite">
           <span class="guest-line guest-ouch" id="guestOuch">Ой!</span>
           <span class="guest-line" id="guestHello">Привет,</span>
