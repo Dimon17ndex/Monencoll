@@ -8271,6 +8271,10 @@ async function saveTreeSticker(stickerId, onTree, treeX = null, treeY = null) {
   return result;
 }
 
+// id игрушек, которые только что переместили локально —
+// для них отключаем transition на один рендер
+const locallyMovedIds = new Set();
+
 function updateLocalTreeState(itemId, onTree, treeX, treeY) {
   const collection = getCollection();
   const all = [...(collection.stickers || []), ...(collection.events || [])];
@@ -8280,6 +8284,10 @@ function updateLocalTreeState(itemId, onTree, treeX, treeY) {
   target.treeX = onTree ? treeX : 0;
   target.treeY = onTree ? treeY : 0;
   saveCollection(collection);
+
+  if (onTree) {
+    locallyMovedIds.add(itemId);
+  }
 }
 
 async function toggleTreeSticker(item, btn) {
@@ -8576,8 +8584,20 @@ function renderTreeToys() {
     }
 
     // Позиция
-    toy.style.left = (item.treeX ?? 50) + '%';
-    toy.style.top  = (item.treeY ?? 50) + '%';
+    if (locallyMovedIds.has(item.id)) {
+      // Только что переместили сами — ставим мгновенно, без transition
+      const prevTransition = toy.style.transition;
+      toy.style.transition = 'none';
+      toy.style.left = (item.treeX ?? 50) + '%';
+      toy.style.top  = (item.treeY ?? 50) + '%';
+      // Форсируем рефлоу, чтобы transition: none применился
+      void toy.offsetWidth;
+      toy.style.transition = prevTransition;
+      locallyMovedIds.delete(item.id);
+    } else {
+      toy.style.left = (item.treeX ?? 50) + '%';
+      toy.style.top  = (item.treeY ?? 50) + '%';
+    }
 
     // Если игрушка новая — навешиваем обработчики зажатия
     if (isNew) {
