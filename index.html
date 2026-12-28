@@ -5124,7 +5124,7 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
     // Ссылки на внешние сервисы — объявляем ДО всего остального
     const CLAIM_FUNCTION_URL = 'https://cjzevvwkhkcedamckcqw.supabase.co/functions/v1/monencoll-claim-sticker';
     const QR_LOGIN_FUNCTION_URL = 'https://cjzevvwkhkcedamckcqw.supabase.co/functions/v1/monencoll-qr-login';
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxe77tgNF04_imzUUc1T67ppUeFytiRLzqTMWwMtgMezKqNFmzMBz9YZUDHhaMkpaXb/exec';
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyUYvBwWEtwl3Py7R7dV1dNVpwQ7gXFFTfWxrCoqKdfbnIr6Q1JQl8JPKPIYufJi6gZEQ/exec';
 
     const ADMIN_USER_ID = 'ab6cfad5-1825-4b4c-b294-0b129bc021d3';
 
@@ -8333,8 +8333,14 @@ function startTreePlacement(item) {
     let x = startLeftPct + dxPct;
     let y = startTopPct  + dyPct;
 
-    x = Math.max(-50, Math.min(150, x));
-    y = Math.max(-50, Math.min(150, y));
+    y = Math.max(0, Math.min(100, y));
+
+    // Ограничиваем по «треугольнику» ёлки:
+    // вверху узко, внизу широко
+    const halfWidth = (y / 100) * 45;
+    const minX = 50 - halfWidth;
+    const maxX = 50 + halfWidth;
+    x = Math.max(minX, Math.min(maxX, x));
 
     currentXPct = x;
     currentYPct = y;
