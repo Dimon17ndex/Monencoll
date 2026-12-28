@@ -4337,6 +4337,89 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
 }
 .tree-context-menu-btn:hover { background: rgba(0, 0, 0, 0.06); }
 .tree-context-menu-btn:active { background: rgba(0, 0, 0, 0.1); }
+
+/* =========================================
+   ИГРУШКИ НА ЁЛКЕ
+   ========================================= */
+
+.tree-toys-layer {
+  position: absolute;
+  pointer-events: none;
+  z-index: 5;
+  overflow: visible;
+}
+
+.tree-toy {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tree-toy:hover {
+  transform: translate(-50%, -50%) scale(1.1);
+}
+
+.tree-toy img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+.decor-tree-wrap.is-placing {
+  cursor: crosshair;
+}
+
+/* =========================================
+   РЕЖИМ РАЗМЕЩЕНИЯ ИГРУШКИ
+   ========================================= */
+
+.tree-placement-toy {
+  position: absolute;
+  width: 64px;              /* чуть крупнее обычной (48px) */
+  height: 64px;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+  touch-action: none;       /* важно: без этого drag будет скроллить страницу */
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5));
+  z-index: 10;
+  transition: transform 0.15s ease;
+}
+
+.tree-placement-toy:active {
+  cursor: grabbing;
+  transform: translate(-50%, -50%) scale(1.08);
+}
+
+.tree-placement-toy img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Лёгкое затемнение ёлки в режиме размещения (опционально) */
+.tree-toys-layer.is-placing {
+  filter: brightness(0.85);
+}
   </style>
 
 <script src="snow.js" defer></script>
@@ -4925,6 +5008,9 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
   </div>
 
   <div class="qr-result-buttons">
+    <button class="qr-result-claim collection-view-claim" type="button" id="collectionViewClaim" hidden>
+      Повесить на ёлку
+    </button>
     <button class="qr-result-close" type="button" aria-label="Закрыть" id="collectionViewClose">
       <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
         <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
@@ -5038,7 +5124,7 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
     // Ссылки на внешние сервисы — объявляем ДО всего остального
     const CLAIM_FUNCTION_URL = 'https://cjzevvwkhkcedamckcqw.supabase.co/functions/v1/monencoll-claim-sticker';
     const QR_LOGIN_FUNCTION_URL = 'https://cjzevvwkhkcedamckcqw.supabase.co/functions/v1/monencoll-qr-login';
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyvp99fjNmD8GQvhaGkraEQLW0mk98YUfntFr8_41u95ZjW7UKB6379WhHYpBIma3pgdA/exec';
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxe77tgNF04_imzUUc1T67ppUeFytiRLzqTMWwMtgMezKqNFmzMBz9YZUDHhaMkpaXb/exec';
 
     const ADMIN_USER_ID = 'ab6cfad5-1825-4b4c-b294-0b129bc021d3';
 
@@ -6943,6 +7029,8 @@ function renderCollection() {
     });
   });
     if (allItems.length > 0) collectionAnimatedOnce = true;
+
+    renderTreeToys();
 }
 
 async function fetchCollectionFromServer() {
@@ -6980,7 +7068,10 @@ async function fetchCollectionFromServer() {
           rarity: s.rarity || '—',
           image: s.image || '',
           kind: isEvent ? 'event' : 'sticker',
-          scannedAt: Number(s.scannedAt || s.timestamp || 0)
+          scannedAt: Number(s.scannedAt || s.timestamp || 0),
+          onTree: s.onTree === true,
+          treeX: Number(s.treeX) || 0,
+          treeY: Number(s.treeY) || 0
         };
       };
 
@@ -8022,6 +8113,22 @@ function openCollectionView(item) {
 
   const closeBtn = document.getElementById('collectionViewClose');
   if (closeBtn) closeBtn.classList.add('is-visible');
+
+  const claimBtn = document.getElementById('collectionViewClaim');
+  if (claimBtn) {
+    claimBtn.hidden = false;
+    claimBtn.disabled = false;
+
+    if (item.onTree === true) {
+      claimBtn.textContent = 'Снять с ёлки';
+      claimBtn.classList.add('is-visible');
+      claimBtn.onclick = () => toggleTreeSticker(item, claimBtn);
+    } else {
+      claimBtn.textContent = 'Повесить на ёлку';
+      claimBtn.classList.add('is-visible');
+      claimBtn.onclick = () => openTreePlacementMode(item, claimBtn);
+    }
+  }
 }
 
 function closeCollectionView() {
@@ -8033,6 +8140,13 @@ function closeCollectionView() {
   // Сначала убираем кнопку закрытия — она не должна висеть, пока вкладка уезжает
   const closeBtn = document.getElementById('collectionViewClose');
   if (closeBtn) closeBtn.classList.remove('is-visible');
+
+  const claimBtn = document.getElementById('collectionViewClaim');
+  if (claimBtn) {
+    claimBtn.classList.remove('is-visible');
+    claimBtn.hidden = true;
+    claimBtn.onclick = null;
+  }
 
   // Запускаем закрытие вкладки (0.65 с)
   page.classList.remove('is-visible');
@@ -8064,6 +8178,290 @@ function closeCollectionView() {
     clearCollectionViewTimers();
   }, 700));
 }
+
+// ==========================================
+// ИГРУШКИ НА ЁЛКЕ
+// ==========================================
+
+async function saveTreeSticker(stickerId, onTree, treeX = null, treeY = null) {
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (!session) throw new Error('Нет сессии');
+
+  const res = await fetch(SCRIPT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify({
+      action: 'updateTreeSticker',
+      accessToken: session.access_token,
+      userId: session.user.id,
+      stickerId,
+      onTree,
+      treeX,
+      treeY
+    })
+  });
+
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+
+  const result = await res.json();
+  if (!result.success) throw new Error(result.message || 'Не удалось сохранить');
+  return result;
+}
+
+function updateLocalTreeState(itemId, onTree, treeX, treeY) {
+  const collection = getCollection();
+  const all = [...(collection.stickers || []), ...(collection.events || [])];
+  const target = all.find(s => s.id === itemId);
+  if (!target) return;
+  target.onTree = onTree;
+  target.treeX = onTree ? treeX : 0;
+  target.treeY = onTree ? treeY : 0;
+  saveCollection(collection);
+}
+
+async function toggleTreeSticker(item, btn) {
+  btn.disabled = true;
+  btn.textContent = 'Сохраняем...';
+
+  try {
+    await saveTreeSticker(item.id, false);
+    updateLocalTreeState(item.id, false, 0, 0);
+
+    btn.textContent = 'Снято ✓';
+    setTimeout(() => {
+      btn.textContent = 'Повесить на ёлку';
+      btn.disabled = false;
+      btn.onclick = () => openTreePlacementMode(item, btn);
+    }, 1200);
+
+    renderTreeToys();
+  } catch (e) {
+    console.error(e);
+    btn.textContent = 'Ошибка';
+    setTimeout(() => {
+      btn.textContent = 'Снять с ёлки';
+      btn.disabled = false;
+    }, 1500);
+  }
+}
+
+let placementState = null;
+
+function openTreePlacementMode(item, btn) {
+  closeCollectionView();
+
+  // Закрываем шторку и затемнение — открываем основной экран с ёлкой
+  sheet.classList.remove('open');
+  overlay.classList.remove('active');
+
+  // Даём шторке уехать, потом включаем режим
+  setTimeout(() => startTreePlacement(item), 700);
+}
+
+function startTreePlacement(item) {
+  // Убираем предыдущий режим, если был
+  endTreePlacement(false);
+
+  const treeWrap = document.querySelector('.decor-tree-wrap');
+  const treeImg = document.querySelector('.decor-tree');
+  if (!treeWrap || !treeImg) return;
+
+  // Слой игрушек — синхронизируем с картинкой ёлки (как в renderTreeToys)
+  let layer = treeWrap.querySelector('.tree-toys-layer');
+  if (!layer) {
+    layer = document.createElement('div');
+    layer.className = 'tree-toys-layer';
+    treeWrap.appendChild(layer);
+  }
+
+  const wrapRect = treeWrap.getBoundingClientRect();
+  const imgRect = treeImg.getBoundingClientRect();
+
+  layer.style.left   = (imgRect.left - wrapRect.left) + 'px';
+  layer.style.top    = (imgRect.top - wrapRect.top) + 'px';
+  layer.style.width  = imgRect.width + 'px';
+  layer.style.height = imgRect.height + 'px';
+  layer.classList.add('is-placing');
+
+  // Игрушка-превью в центре ёлки
+  const toy = document.createElement('div');
+  toy.className = 'tree-placement-toy';
+  toy.style.left = '50%';
+  toy.style.top  = '50%';
+
+  if (item.image) {
+    const img = document.createElement('img');
+    img.src = item.image;
+    img.alt = item.name || 'Игрушка';
+    img.draggable = false;
+    toy.appendChild(img);
+  } else {
+    toy.textContent = (item.name || '?').charAt(0).toUpperCase();
+  }
+
+  layer.appendChild(toy);
+
+  placementState = { item, toy, layer };
+
+  // ── Drag&drop ──
+  let dragging = false;
+  let startX = 0, startY = 0;
+  let startLeftPct = 50, startTopPct = 50;
+  let currentXPct = 50, currentYPct = 50;
+
+  const layerRect = () => layer.getBoundingClientRect();
+
+  const onPointerDown = (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    dragging = true;
+    const r = layerRect();
+    startX = e.clientX;
+    startY = e.clientY;
+    startLeftPct = currentXPct;
+    startTopPct  = currentYPct;
+
+    toy.setPointerCapture?.(e.pointerId);
+    e.preventDefault();
+  };
+
+  const onPointerMove = (e) => {
+    if (!dragging) return;
+    const r = layerRect();
+    const dxPct = ((e.clientX - startX) / r.width) * 100;
+    const dyPct = ((e.clientY - startY) / r.height) * 100;
+
+    let x = startLeftPct + dxPct;
+    let y = startTopPct  + dyPct;
+
+    x = Math.max(-50, Math.min(150, x));
+    y = Math.max(-50, Math.min(150, y));
+
+    currentXPct = x;
+    currentYPct = y;
+
+    toy.style.left = x + '%';
+    toy.style.top  = y + '%';
+  };
+
+  const onPointerUp = async (e) => {
+    if (!dragging) return;
+    dragging = false;
+    toy.releasePointerCapture?.(e.pointerId);
+
+    try {
+      await saveTreeSticker(item.id, true, Math.round(currentXPct), Math.round(currentYPct));
+      updateLocalTreeState(item.id, true, Math.round(currentXPct), Math.round(currentYPct));
+      endTreePlacement(true);
+      renderTreeToys();
+    } catch (err) {
+      console.error(err);
+      alert(err.message || 'Не удалось повесить игрушку');
+    }
+  };
+  toy.addEventListener('pointerdown', onPointerDown);
+  toy.addEventListener('pointermove', onPointerMove);
+  toy.addEventListener('pointerup', onPointerUp);
+  toy.addEventListener('pointercancel', onPointerUp);
+
+  const onOutsideClick = (e) => {
+    if (!placementState) return;
+    if (e.target.closest('.tree-placement-toy')) return;
+    endTreePlacement(false);
+  };
+
+  // setTimeout, чтобы текущий клик (по кнопке «Повесить») не сработал как «вне»
+  setTimeout(() => {
+    document.addEventListener('pointerdown', onOutsideClick);
+    placementState.onOutsideClick = onOutsideClick;
+  }, 0);
+
+  // ── Отмена по Escape ──
+  const onKey = (e) => {
+    if (e.key === 'Escape') endTreePlacement(false);
+  };
+  document.addEventListener('keydown', onKey);
+  placementState.onKey = onKey;
+}
+
+function endTreePlacement(saved) {
+  if (!placementState) return;
+
+  const { toy, layer, onOutsideClick, onKey } = placementState;
+
+  toy?.remove();
+  layer?.classList.remove('is-placing');
+
+  if (onOutsideClick) document.removeEventListener('pointerdown', onOutsideClick);
+  if (onKey) document.removeEventListener('keydown', onKey);
+
+  placementState = null;
+
+  if (!saved) {
+    // Если отменили — просто перерисуем игрушки (на случай, если что-то осталось)
+    renderTreeToys();
+  }
+}
+
+function renderTreeToys() {
+  const treeWrap = document.querySelector('.decor-tree-wrap');
+  const treeImg = document.querySelector('.decor-tree');
+  if (!treeWrap || !treeImg) return;
+
+  let layer = treeWrap.querySelector('.tree-toys-layer');
+  if (!layer) {
+    layer = document.createElement('div');
+    layer.className = 'tree-toys-layer';
+    treeWrap.appendChild(layer);
+  }
+
+  // Синхронизируем слой с положением и размером картинки ёлки
+  const wrapRect = treeWrap.getBoundingClientRect();
+  const imgRect = treeImg.getBoundingClientRect();
+
+  layer.style.left   = (imgRect.left - wrapRect.left) + 'px';
+  layer.style.top    = (imgRect.top - wrapRect.top) + 'px';
+  layer.style.width  = imgRect.width + 'px';
+  layer.style.height = imgRect.height + 'px';
+
+  layer.innerHTML = '';
+
+  const collection = getCollection();
+  const all = [
+    ...(collection.stickers || []),
+    ...(collection.events || [])
+  ].filter(s => s.onTree === true);
+
+  all.forEach(item => {
+    const toy = document.createElement('div');
+    toy.className = 'tree-toy';
+    toy.style.left = (item.treeX ?? 50) + '%';
+    toy.style.top  = (item.treeY ?? 50) + '%';
+
+    if (item.image) {
+      const img = document.createElement('img');
+      img.src = item.image;
+      img.alt = item.name || 'Игрушка';
+      img.draggable = false;
+      toy.appendChild(img);
+    } else {
+      toy.textContent = (item.name || '?').charAt(0).toUpperCase();
+    }
+
+    toy.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      openCollectionView(item);
+    });
+
+    layer.appendChild(toy);
+  });
+}
+
+// Пересчитывать позицию слоя при ресайзе окна
+window.addEventListener('resize', () => {
+  if (document.querySelector('.tree-toys-layer')) {
+    renderTreeToys();
+  }
+});
 
 // Обработчик закрытия
 document.addEventListener('click', (e) => {
@@ -8429,7 +8827,10 @@ async function claimSticker(stickerId, btn, textEl) {
             type: realSticker.type || '—',
             rarity: realSticker.rarity || '—',
             image: realSticker.image || '',
-            scannedAt: Date.now()
+            scannedAt: Date.now(),
+            onTree: false,
+            treeX: 0,
+            treeY: 0
           });
           saveCollection(collection);
         }
