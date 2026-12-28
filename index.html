@@ -4689,6 +4689,20 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
   opacity: 0;
   transition: opacity 0.4s ease, transform 0.4s ease;
 }
+
+/* =========================================
+   ПОКАЧИВАНИЕ ИГРУШЕК НА ЁЛКЕ
+   ========================================= */
+
+@keyframes tree-toy-sway {
+  0%, 100% { transform: translate(-50%, -50%) rotate(-2.5deg); }
+  50%      { transform: translate(-50%, -50%) rotate(2.5deg); }
+}
+
+.tree-toy {
+  transform-origin: 50% 0%; /* качается вокруг петельки (верхняя точка) */
+  animation: tree-toy-sway 3.6s ease-in-out infinite;
+}
   </style>
 
 <script src="snow.js" defer></script>
