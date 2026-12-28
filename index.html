@@ -4416,10 +4416,7 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
   user-select: none;
 }
 
-/* Лёгкое затемнение ёлки в режиме размещения (опционально) */
-.tree-toys-layer.is-placing {
-  filter: brightness(0.85);
-}
+
 
 /* =========================================
    ПЕТЕЛЬКА СВЕРХУ ИГРУШКИ
@@ -4482,6 +4479,215 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
   opacity: 0;
   transform: translate(-50%, -50%) scale(0.4);
   pointer-events: none;
+}
+
+/* =========================================
+   ЛОАДЕР НА ИГРУШКЕ (при сохранении)
+   ========================================= */
+
+.tree-toy-loader {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  margin-top: -11px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  box-sizing: border-box;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: tree-toy-loader-spin 0.7s linear infinite;
+  z-index: 3;
+}
+
+.tree-toy.is-saving .tree-toy-loader,
+.tree-placement-toy.is-saving .tree-toy-loader {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@keyframes tree-toy-loader-spin {
+  to { rotate: 360deg; }
+}
+
+/* =========================================
+   ПРУЖИНИСТАЯ ФИКСАЦИЯ ИГРУШКИ
+   ========================================= */
+
+@keyframes tree-toy-settle {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  35% {
+    transform: translate(-50%, -50%) scale(0.86);
+  }
+  70% {
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.tree-placement-toy.is-settling {
+  animation: tree-toy-settle 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* =========================================
+   ПЛАШКА «ПЕРЕВЕСЬ ЕЁ!» ПРИ ПЕРЕТАСКИВАНИИ
+   ========================================= */
+
+.tree-placement-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translate(-50%, -10px);
+  margin-bottom: 8px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #171717;
+  font-family: 'Unbounded', Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 4;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tree-placement-hint.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* =========================================
+   ПЛАВНОЕ ПОЯВЛЕНИЕ ПРЕВЬЮ-ИГРУШКИ
+   ========================================= */
+
+.tree-placement-toy {
+  transition:
+    opacity 0.35s ease,
+    transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    left 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    top 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tree-placement-toy.is-entering {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.55);
+}
+
+.tree-placement-toy.is-entering.is-visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* =========================================
+   ПОЯВЛЕНИЕ ПРЕВЬЮ: ВОЛНА + ПОДПРЫГИВАНИЕ + БЛИК
+   ========================================= */
+
+/* ── Радиальная волна ── */
+.tree-placement-wave {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 120px;
+  height: 120px;
+  transform: translate(-50%, -50%) scale(0.4);
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 0 22px rgba(255, 255, 255, 0.85),
+    inset 0 0 14px rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 1;
+}
+
+.tree-placement-wave.is-active {
+  animation: tree-placement-wave 1s ease-out forwards;
+}
+
+@keyframes tree-placement-wave {
+  0%   { transform: translate(-50%, -50%) scale(0.4); opacity: 0.95; }
+  60%  { transform: translate(-50%, -50%) scale(1.0); opacity: 0.5; }
+  100% { transform: translate(-50%, -50%) scale(1.3); opacity: 0; }
+}
+}
+
+/* ── Подпрыгивание игрушки ── */
+@keyframes tree-placement-bounce {
+  0%   { transform: translate(-50%, -50%) scale(1); }
+  30%  { transform: translate(-50%, -60%) scale(1.06); }
+  60%  { transform: translate(-50%, -50%) scale(0.98); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+
+.tree-placement-toy.is-bouncing {
+  animation: tree-placement-bounce 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ── Блик по игрушке (сверху-слева вниз-вправо) ── */
+.tree-placement-toy::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0) 30%,
+    rgba(255, 255, 255, 0.85) 50%,
+    rgba(255, 255, 255, 0) 70%
+  );
+  background-size: 250% 250%;
+  background-position: 100% 0%;
+  opacity: 0;
+  mix-blend-mode: screen;
+  z-index: 5;
+
+  /* Маска по силуэту картинки — блик виден только на игрушке */
+  -webkit-mask-image: var(--toy-mask, none);
+  mask-image: var(--toy-mask, none);
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+.tree-placement-toy.is-shining::after {
+  animation: tree-placement-shine 1.2s ease-out;
+}
+
+@keyframes tree-placement-shine {
+  0% {
+    background-position: 100% 0%;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    background-position: 0% 100%;
+    opacity: 0;
+  }
+}
+
+.tree-placement-wave.is-fading {
+  animation: none;
+  opacity: 0;
+  transition: opacity 0.4s ease, transform 0.4s ease;
 }
   </style>
 
@@ -8063,6 +8269,14 @@ function openCollectionView(item) {
   const page = document.getElementById('collectionViewPage');
   if (!page || !item) return;
 
+  // Берём актуальную версию item из коллекции (onTree/treeX/treeY могли измениться)
+  {
+    const fresh = getCollection();
+    const all = [...(fresh.stickers || []), ...(fresh.events || [])];
+    const updated = all.find(s => s.id === item.id);
+    if (updated) item = updated;
+  }
+
   clearCollectionViewTimers();
 
   const infoBox = page.querySelector('.qr-result-info-box');
@@ -8298,6 +8512,12 @@ async function toggleTreeSticker(item, btn) {
     await saveTreeSticker(item.id, false);
     updateLocalTreeState(item.id, false, 0, 0);
 
+    // Обновляем объект в памяти — чтобы при повторном открытии
+    // страницы просмотра кнопка была корректной
+    item.onTree = false;
+    item.treeX = 0;
+    item.treeY = 0;
+
     btn.textContent = 'Снято ✓';
     setTimeout(() => {
       btn.textContent = 'Повесить на ёлку';
@@ -8326,10 +8546,10 @@ function openTreePlacementMode(item, btn) {
   overlay.classList.remove('active');
 
   // Даём шторке уехать, потом включаем режим
-  setTimeout(() => startTreePlacement(item), 700);
+  setTimeout(() => startTreePlacement(item, 50, 50, null, 'place'), 700);
 }
 
-function startTreePlacement(item, startX = 50, startY = 50, activePointer = null) {
+function startTreePlacement(item, startX = 50, startY = 50, activePointer = null, mode = 'place') {
   // Убираем предыдущий режим, если был (без перерисовки — иначе
   // renderTreeToys удалит игрушку, по которой только что зажали)
   if (placementState) {
@@ -8364,9 +8584,13 @@ function startTreePlacement(item, startX = 50, startY = 50, activePointer = null
 
   // Игрушка-превью в центре ёлки
   const toy = document.createElement('div');
-  toy.className = 'tree-placement-toy';
+  toy.className = 'tree-placement-toy' + (mode === 'place' ? ' is-entering' : '');
   toy.style.left = startX + '%';
   toy.style.top  = startY + '%';
+
+  if (item.image) {
+    toy.style.setProperty('--toy-mask', `url("${item.image}")`);
+  }
 
   if (item.image) {
     const img = document.createElement('img');
@@ -8378,7 +8602,14 @@ function startTreePlacement(item, startX = 50, startY = 50, activePointer = null
     toy.textContent = (item.name || '?').charAt(0).toUpperCase();
   }
 
-  layer.appendChild(toy);
+  const loader = document.createElement('div');
+  loader.className = 'tree-toy-loader';
+  toy.appendChild(loader);
+
+  // Плашка-подсказка
+  const hint = document.createElement('div');
+  hint.className = 'tree-placement-hint';
+  toy.appendChild(hint);
 
   // Скрываем оригинал, пока копия активна — чтобы не было двух игрушек
   const originalToy = layer.querySelector(
@@ -8386,7 +8617,54 @@ function startTreePlacement(item, startX = 50, startY = 50, activePointer = null
   );
   if (originalToy) originalToy.style.visibility = 'hidden';
 
-  placementState = { item, toy, layer, originalToy };
+  // Волны под игрушкой — только при появлении из кнопки
+  let waveInterval = null;
+  let waveActive = (mode === 'place');
+
+  function spawnWave() {
+    if (!waveActive) return;
+    const w = document.createElement('div');
+    w.className = 'tree-placement-wave is-active';
+    layer.appendChild(w);
+    w.style.left = startX + '%';
+    w.style.top  = startY + '%';
+    setTimeout(() => w.remove(), 1400);
+  }
+
+  layer.appendChild(toy);
+
+  // Создаём placementState ДО запуска волн!
+  placementState = { item, toy, layer, originalToy, waveInterval: null };
+
+  // Запуск эффектов при появлении из кнопки
+  if (mode === 'place') {
+    spawnWave();
+    waveInterval = setInterval(spawnWave, 300);
+    placementState.waveInterval = waveInterval;
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        toy.classList.add('is-bouncing');
+        toy.classList.add('is-shining');
+        toy.classList.add('is-visible');
+      });
+    });
+
+    setTimeout(() => {
+      toy.classList.remove('is-shining');
+    }, 1300);
+
+    setTimeout(() => {
+      toy.classList.remove('is-bouncing');
+    }, 650);
+  } else {
+    // При перетаскивании уже висящей — сразу видима
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        toy.classList.add('is-visible');
+      });
+    });
+  }
 
   // ── Drag&drop ──
   let dragging = false;
@@ -8394,7 +8672,20 @@ function startTreePlacement(item, startX = 50, startY = 50, activePointer = null
   let startLeftPct = startX, startTopPct = startY;
   let currentXPct = startX, currentYPct = startY;
 
+  let stopTimer = null;
+  const SHOW_DELAY = 150;   // задержка перед показом при остановке
+  const MOVE_TOLERANCE = 4; // px — если движение меньше, считаем «стоит»
+
+  const showHint = () => {
+    hint.classList.add('is-visible');
+  };
+  const hideHint = () => {
+    hint.classList.remove('is-visible');
+  };
+
   const layerRect = () => layer.getBoundingClientRect();
+
+  let hintShownOnce = false;
 
   const beginDrag = (clientX, clientY, pid) => {
     dragging = true;
@@ -8403,10 +8694,31 @@ function startTreePlacement(item, startX = 50, startY = 50, activePointer = null
     startLeftPct = currentXPct;
     startTopPct  = currentYPct;
     try { toy.setPointerCapture?.(pid); } catch {}
-  };
 
+    // Волны гаснут при первом касании
+    if (waveActive) {
+      waveActive = false;
+      clearInterval(waveInterval);
+      waveInterval = null;
+    }
+
+    clearTimeout(stopTimer);
+    stopTimer = null;
+
+    if (!hintShownOnce) {
+      hint.textContent = mode === 'place'
+        ? 'Перетяни, чтобы повешать!'
+        : 'Перевесь её!';
+      showHint();
+      hintShownOnce = true;
+    } else {
+      hint.textContent = 'Перевесь её!';
+      showHint();
+    }
+  };
   const onPointerDown = (e) => {
     if (e.button !== undefined && e.button !== 0) return;
+    toy.classList.remove('is-saving');
     beginDrag(e.clientX, e.clientY, e.pointerId);
     e.preventDefault();
   };
@@ -8429,6 +8741,22 @@ function startTreePlacement(item, startX = 50, startY = 50, activePointer = null
     const maxX = 50 + halfWidth;
     x = Math.max(minX, Math.min(maxX, x));
 
+    // Если реально двигаем — скрываем плашку и планируем показ после остановки
+    const movedEnough = Math.abs(x - currentXPct) > MOVE_TOLERANCE / r.width * 100
+                     || Math.abs(y - currentYPct) > MOVE_TOLERANCE / r.height * 100;
+
+    if (movedEnough) {
+      hideHint();
+      clearTimeout(stopTimer);
+      stopTimer = setTimeout(() => {
+        stopTimer = null;
+        if (dragging) {
+          hint.textContent = 'Перетяни или отпусти!';
+          showHint();
+        }
+      }, SHOW_DELAY);
+    }
+
     currentXPct = x;
     currentYPct = y;
 
@@ -8441,18 +8769,30 @@ function startTreePlacement(item, startX = 50, startY = 50, activePointer = null
     dragging = false;
     toy.releasePointerCapture?.(e.pointerId);
 
+    // Скрываем плашку — начинается сохранение
+    clearTimeout(stopTimer);
+    stopTimer = null;
+    hideHint();
+
+    // Показываем лоадер, пока сохраняем
+    toy.classList.add('is-saving');
+
     try {
       await saveTreeSticker(item.id, true, Math.round(currentXPct), Math.round(currentYPct));
       updateLocalTreeState(item.id, true, Math.round(currentXPct), Math.round(currentYPct));
 
-      toy.classList.add('is-hanging');
+      // Лоадер уходит — запускаем «вжим» (squash)
+      toy.classList.remove('is-saving');
+      toy.classList.add('is-settling');
 
+      // Ждём, пока анимация закончится (0.45 с), затем перерисовываем
       setTimeout(() => {
         endTreePlacement(true);
         renderTreeToys();
-      }, 380);
+      }, 450);
     } catch (err) {
       console.error(err);
+      toy.classList.remove('is-saving');
       alert(err.message || 'Не удалось повесить игрушку');
     }
   };
@@ -8490,7 +8830,15 @@ function startTreePlacement(item, startX = 50, startY = 50, activePointer = null
 function endTreePlacement(saved) {
   if (!placementState) return;
 
-  const { toy, layer, onOutsideClick, onKey, originalToy } = placementState;
+  const { toy, layer, onOutsideClick, onKey, originalToy, waveInterval } = placementState;
+
+  // Останавливаем порождение волн и удаляем все существующие
+  if (waveInterval) {
+    clearInterval(waveInterval);
+  }
+  if (layer) {
+    layer.querySelectorAll('.tree-placement-wave').forEach(w => w.remove());
+  }
 
   toy?.remove();
   if (originalToy) originalToy.style.visibility = '';
@@ -8572,6 +8920,10 @@ function renderTreeToys() {
         toy.textContent = (item.name || '?').charAt(0).toUpperCase();
       }
 
+      const loader = document.createElement('div');
+      loader.className = 'tree-toy-loader';
+      toy.appendChild(loader);
+
       toy.classList.add('is-hanging');
       isNew = true;
       layer.appendChild(toy);
@@ -8638,7 +8990,7 @@ function attachTreeToyHandlers(toy, item) {
         pointerId,
         clientX: holdStartX,
         clientY: holdStartY
-      });
+      }, 'move');
 
       setTimeout(() => { toy.__wasHold = false; }, 600);
     }, 350);
@@ -10209,11 +10561,6 @@ window.addEventListener('beforeunload', () => {
   sendOfflineBeacon();
 });
 
-window.addEventListener('beforeunload', () => {
-  if (!currentSession?.user) return;
-  sendOfflineBeacon();
-});
-
 // Хук в renderAuthState
 (function hookPresenceOnAuth() {
   if (typeof renderAuthState !== 'function') return;
@@ -10302,18 +10649,6 @@ function startAdminPresenceRealtime() {
     });
   }, 15 * 1000); // раз в 15 сек
 }
-
-      // Если WebSocket отвалился — переподключаемся
-      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-        console.warn('[realtime] presence channel error, reconnecting…');
-        setTimeout(() => {
-          stopAdminPresenceRealtime();
-          startAdminPresenceRealtime();
-          loadAdminPresenceMap().then(map => {
-            renderAdminUsers(adminUsersCache, map);
-          });
-        }, 2000);
-      }
 
 function stopAdminPresenceRealtime() {
   if (adminPresenceChannel) {
