@@ -4461,6 +4461,28 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
   mask-image: linear-gradient(to bottom, transparent 0%, black 35%);
   opacity: 1;
 }
+
+/* =========================================
+   ПЛАВНОЕ ПЕРЕМЕЩЕНИЕ ИГРУШЕК
+   ========================================= */
+
+.tree-toy {
+  transition: left 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+              top 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+              opacity 0.3s ease,
+              transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tree-toy.is-entering {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.4);
+}
+
+.tree-toy.is-leaving {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.4);
+  pointer-events: none;
+}
   </style>
 
 <script src="snow.js" defer></script>
@@ -8489,7 +8511,6 @@ function renderTreeToys() {
     treeWrap.appendChild(layer);
   }
 
-  // Синхронизируем слой с положением и размером картинки ёлки
   const wrapRect = treeWrap.getBoundingClientRect();
   const imgRect = treeImg.getBoundingClientRect();
 
@@ -8498,95 +8519,137 @@ function renderTreeToys() {
   layer.style.width  = imgRect.width + 'px';
   layer.style.height = imgRect.height + 'px';
 
-  layer.innerHTML = '';
-
   const collection = getCollection();
   const all = [
     ...(collection.stickers || []),
     ...(collection.events || [])
   ].filter(s => s.onTree === true);
 
+  // Карта существующих игрушек по id
+  const existing = new Map();
+  layer.querySelectorAll('.tree-toy[data-sticker-id]').forEach(el => {
+    existing.set(el.dataset.stickerId, el);
+  });
+
+  const wantedIds = new Set(all.map(i => i.id));
+
+  // 1. Удаляем те, которых больше нет на ёлке — плавно
+  existing.forEach((el, id) => {
+    if (!wantedIds.has(id)) {
+      el.classList.add('is-leaving');
+      // После анимации удаляем
+      setTimeout(() => el.remove(), 350);
+      // На время анимации не даём кликать
+      el.style.pointerEvents = 'none';
+    }
+  });
+
+  // 2. Добавляем/обновляем
   all.forEach(item => {
-    const toy = document.createElement('div');
-    toy.className = 'tree-toy';
-    toy.dataset.stickerId = item.id;
+    let toy = existing.get(item.id);
+    let isNew = false;
+
+    if (!toy) {
+      toy = document.createElement('div');
+      toy.className = 'tree-toy';
+      toy.dataset.stickerId = item.id;
+
+      if (item.image) {
+        const img = document.createElement('img');
+        img.src = item.image;
+        img.alt = item.name || 'Игрушка';
+        img.draggable = false;
+        toy.appendChild(img);
+      } else {
+        toy.textContent = (item.name || '?').charAt(0).toUpperCase();
+      }
+
+      toy.classList.add('is-hanging');
+      isNew = true;
+      layer.appendChild(toy);
+
+      // Анимация появления
+      toy.classList.add('is-entering');
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => toy.classList.remove('is-entering'));
+      });
+    }
+
+    // Позиция
     toy.style.left = (item.treeX ?? 50) + '%';
     toy.style.top  = (item.treeY ?? 50) + '%';
 
-    if (item.image) {
-      const img = document.createElement('img');
-      img.src = item.image;
-      img.alt = item.name || 'Игрушка';
-      img.draggable = false;
-      toy.appendChild(img);
+    // Если игрушка новая — навешиваем обработчики зажатия
+    if (isNew) {
+      attachTreeToyHandlers(toy, item);
     } else {
-      toy.textContent = (item.name || '?').charAt(0).toUpperCase();
+      // Обновляем замыкание item (координаты могли измениться)
+      toy.__item = item;
     }
+  });
+}
 
-    toy.classList.add('is-hanging');
+function attachTreeToyHandlers(toy, item) {
+  toy.__item = item;
 
-    // Зажатие → сразу перетаскивание (одним жестом)
-    let holdTimer = null;
-    let holdStartX = 0, holdStartY = 0;
-    let pointerId = null;
+  let holdTimer = null;
+  let holdStartX = 0, holdStartY = 0;
+  let pointerId = null;
 
-    toy.addEventListener('pointerdown', (ev) => {
-      if (ev.button !== undefined && ev.button !== 0) return;
+  toy.addEventListener('pointerdown', (ev) => {
+    if (ev.button !== undefined && ev.button !== 0) return;
 
-      ev.stopPropagation();
+    ev.stopPropagation();
 
-      holdStartX = ev.clientX;
-      holdStartY = ev.clientY;
-      pointerId = ev.pointerId;
+    holdStartX = ev.clientX;
+    holdStartY = ev.clientY;
+    pointerId = ev.pointerId;
 
-      // Захватываем pointer, чтобы получать move/up даже вне игрушки
-      try { toy.setPointerCapture?.(ev.pointerId); } catch {}
+    try { toy.setPointerCapture?.(ev.pointerId); } catch {}
 
-      clearTimeout(holdTimer);
-      holdTimer = setTimeout(() => {
-        holdTimer = null;
-        toy.__wasHold = true;
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => {
+      holdTimer = null;
+      toy.__wasHold = true;
 
-        // Запускаем перетаскивание, передавая текущие координаты пальца
-        startTreePlacement(item, item.treeX ?? 50, item.treeY ?? 50, {
-          pointerId,
-          clientX: holdStartX,
-          clientY: holdStartY
-        });
+      const current = toy.__item || item;
 
-        setTimeout(() => { toy.__wasHold = false; }, 600);
-      }, 350);
-    });
+      startTreePlacement(current, current.treeX ?? 50, current.treeY ?? 50, {
+        pointerId,
+        clientX: holdStartX,
+        clientY: holdStartY
+      });
 
-    toy.addEventListener('pointermove', (ev) => {
-      ev.stopPropagation();
-      if (!holdTimer) return;
-      const dx = ev.clientX - holdStartX;
-      const dy = ev.clientY - holdStartY;
-      if (Math.hypot(dx, dy) > 10) {
-        clearTimeout(holdTimer);
-        holdTimer = null;
-        try { toy.releasePointerCapture?.(ev.pointerId); } catch {}
-      }
-    });
+      setTimeout(() => { toy.__wasHold = false; }, 600);
+    }, 350);
+  });
 
-    const cancelHold = (ev) => {
-      ev?.stopPropagation?.();
+  toy.addEventListener('pointermove', (ev) => {
+    ev.stopPropagation();
+    if (!holdTimer) return;
+    const dx = ev.clientX - holdStartX;
+    const dy = ev.clientY - holdStartY;
+    if (Math.hypot(dx, dy) > 10) {
       clearTimeout(holdTimer);
       holdTimer = null;
-      try { toy.releasePointerCapture?.(ev?.pointerId); } catch {}
-    };
-    toy.addEventListener('pointerup', cancelHold);
-    toy.addEventListener('pointercancel', cancelHold);
-    toy.addEventListener('pointerleave', cancelHold);
+      try { toy.releasePointerCapture?.(ev.pointerId); } catch {}
+    }
+  });
 
-    toy.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      if (toy.__wasHold) return;
-      openCollectionView(item);
-    });
+  const cancelHold = (ev) => {
+    ev?.stopPropagation?.();
+    clearTimeout(holdTimer);
+    holdTimer = null;
+    try { toy.releasePointerCapture?.(ev?.pointerId); } catch {}
+  };
+  toy.addEventListener('pointerup', cancelHold);
+  toy.addEventListener('pointercancel', cancelHold);
+  toy.addEventListener('pointerleave', cancelHold);
 
-    layer.appendChild(toy);
+  toy.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    if (toy.__wasHold) return;
+    openCollectionView(toy.__item || item);
   });
 }
 
