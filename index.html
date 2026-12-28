@@ -10073,8 +10073,13 @@ if (treeEl) {
 // ── Кнопка «Добавить игрушку» ──
 treeAddToyBtn?.addEventListener('click', () => {
   closeTreeContextMenu();
-  prepareStickerRevealSound();
-  openScanner();
+
+  // Открываем шторку коллекции
+  if (!sheet.classList.contains('open')) {
+    sheet.classList.add('open');
+    overlay.classList.add('active');
+    fetchCollectionFromServer();
+  }
 });
 
 // ── Закрытие меню при клике вне его ──
