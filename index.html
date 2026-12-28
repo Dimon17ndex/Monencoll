@@ -4351,8 +4351,8 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
 
 .tree-toy {
   position: absolute;
-  width: 48px;
-  height: 48px;
+  width: 56px;
+  height: 56px;
   transform: translate(-50%, -50%);
   display: flex;
   align-items: center;
@@ -4387,8 +4387,8 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
 
 .tree-placement-toy {
   position: absolute;
-  width: 64px;              /* чуть крупнее обычной (48px) */
-  height: 64px;
+  width: 56px;
+  height: 56px;
   transform: translate(-50%, -50%);
   display: flex;
   align-items: center;
@@ -4419,6 +4419,47 @@ animation: qrBoltPatternMove 30s ease-in-out infinite;
 /* Лёгкое затемнение ёлки в режиме размещения (опционально) */
 .tree-toys-layer.is-placing {
   filter: brightness(0.85);
+}
+
+/* =========================================
+   ПЕТЕЛЬКА СВЕРХУ ИГРУШКИ
+   ========================================= */
+
+.tree-toy,
+.tree-placement-toy {
+  overflow: visible;
+}
+
+.tree-toy::before,
+.tree-placement-toy::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  margin-bottom: -2px;
+  border: 2px solid #d9d9d9;
+  border-bottom-color: transparent;
+  border-radius: 50% 50% 0 0 / 60% 60% 0 0;
+  box-sizing: border-box;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 1;
+  transition: opacity 0.35s ease, -webkit-mask-image 0.35s ease, mask-image 0.35s ease;
+}
+
+/* В режиме перетаскивания петелька полностью видна */
+.tree-placement-toy::before {
+  opacity: 1;
+}
+
+/* Когда игрушка уже висит на ёлке — верх петельки растворяется градиентом */
+.tree-toy.is-hanging::before {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 35%);
+  mask-image: linear-gradient(to bottom, transparent 0%, black 35%);
+  opacity: 1;
 }
   </style>
 
@@ -8258,9 +8299,17 @@ function openTreePlacementMode(item, btn) {
   setTimeout(() => startTreePlacement(item), 700);
 }
 
-function startTreePlacement(item) {
-  // Убираем предыдущий режим, если был
-  endTreePlacement(false);
+function startTreePlacement(item, startX = 50, startY = 50, activePointer = null) {
+  // Убираем предыдущий режим, если был (без перерисовки — иначе
+  // renderTreeToys удалит игрушку, по которой только что зажали)
+  if (placementState) {
+    const { toy: prevToy, layer: prevLayer, onOutsideClick: prevOutside, onKey: prevKey } = placementState;
+    prevToy?.remove();
+    prevLayer?.classList.remove('is-placing');
+    if (prevOutside) document.removeEventListener('pointerdown', prevOutside);
+    if (prevKey) document.removeEventListener('keydown', prevKey);
+    placementState = null;
+  }
 
   const treeWrap = document.querySelector('.decor-tree-wrap');
   const treeImg = document.querySelector('.decor-tree');
@@ -8286,8 +8335,8 @@ function startTreePlacement(item) {
   // Игрушка-превью в центре ёлки
   const toy = document.createElement('div');
   toy.className = 'tree-placement-toy';
-  toy.style.left = '50%';
-  toy.style.top  = '50%';
+  toy.style.left = startX + '%';
+  toy.style.top  = startY + '%';
 
   if (item.image) {
     const img = document.createElement('img');
@@ -8301,34 +8350,42 @@ function startTreePlacement(item) {
 
   layer.appendChild(toy);
 
-  placementState = { item, toy, layer };
+  // Скрываем оригинал, пока копия активна — чтобы не было двух игрушек
+  const originalToy = layer.querySelector(
+    `.tree-toy[data-sticker-id="${item.id}"]`
+  );
+  if (originalToy) originalToy.style.visibility = 'hidden';
+
+  placementState = { item, toy, layer, originalToy };
 
   // ── Drag&drop ──
   let dragging = false;
-  let startX = 0, startY = 0;
-  let startLeftPct = 50, startTopPct = 50;
-  let currentXPct = 50, currentYPct = 50;
+  let dragStartClientX = 0, dragStartClientY = 0;
+  let startLeftPct = startX, startTopPct = startY;
+  let currentXPct = startX, currentYPct = startY;
 
   const layerRect = () => layer.getBoundingClientRect();
 
-  const onPointerDown = (e) => {
-    if (e.button !== undefined && e.button !== 0) return;
+  const beginDrag = (clientX, clientY, pid) => {
     dragging = true;
-    const r = layerRect();
-    startX = e.clientX;
-    startY = e.clientY;
+    dragStartClientX = clientX;
+    dragStartClientY = clientY;
     startLeftPct = currentXPct;
     startTopPct  = currentYPct;
+    try { toy.setPointerCapture?.(pid); } catch {}
+  };
 
-    toy.setPointerCapture?.(e.pointerId);
+  const onPointerDown = (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    beginDrag(e.clientX, e.clientY, e.pointerId);
     e.preventDefault();
   };
 
   const onPointerMove = (e) => {
     if (!dragging) return;
     const r = layerRect();
-    const dxPct = ((e.clientX - startX) / r.width) * 100;
-    const dyPct = ((e.clientY - startY) / r.height) * 100;
+    const dxPct = ((e.clientX - dragStartClientX) / r.width) * 100;
+    const dyPct = ((e.clientY - dragStartClientY) / r.height) * 100;
 
     let x = startLeftPct + dxPct;
     let y = startTopPct  + dyPct;
@@ -8357,8 +8414,13 @@ function startTreePlacement(item) {
     try {
       await saveTreeSticker(item.id, true, Math.round(currentXPct), Math.round(currentYPct));
       updateLocalTreeState(item.id, true, Math.round(currentXPct), Math.round(currentYPct));
-      endTreePlacement(true);
-      renderTreeToys();
+
+      toy.classList.add('is-hanging');
+
+      setTimeout(() => {
+        endTreePlacement(true);
+        renderTreeToys();
+      }, 380);
     } catch (err) {
       console.error(err);
       alert(err.message || 'Не удалось повесить игрушку');
@@ -8368,6 +8430,12 @@ function startTreePlacement(item) {
   toy.addEventListener('pointermove', onPointerMove);
   toy.addEventListener('pointerup', onPointerUp);
   toy.addEventListener('pointercancel', onPointerUp);
+
+  // Если перетаскивание запущено из уже зажатой игрушки —
+  // сразу начинаем drag с координат пальца
+  if (activePointer) {
+    beginDrag(activePointer.clientX, activePointer.clientY, activePointer.pointerId);
+  }
 
   const onOutsideClick = (e) => {
     if (!placementState) return;
@@ -8392,9 +8460,10 @@ function startTreePlacement(item) {
 function endTreePlacement(saved) {
   if (!placementState) return;
 
-  const { toy, layer, onOutsideClick, onKey } = placementState;
+  const { toy, layer, onOutsideClick, onKey, originalToy } = placementState;
 
   toy?.remove();
+  if (originalToy) originalToy.style.visibility = '';
   layer?.classList.remove('is-placing');
 
   if (onOutsideClick) document.removeEventListener('pointerdown', onOutsideClick);
@@ -8440,6 +8509,7 @@ function renderTreeToys() {
   all.forEach(item => {
     const toy = document.createElement('div');
     toy.className = 'tree-toy';
+    toy.dataset.stickerId = item.id;
     toy.style.left = (item.treeX ?? 50) + '%';
     toy.style.top  = (item.treeY ?? 50) + '%';
 
@@ -8453,8 +8523,66 @@ function renderTreeToys() {
       toy.textContent = (item.name || '?').charAt(0).toUpperCase();
     }
 
+    toy.classList.add('is-hanging');
+
+    // Зажатие → сразу перетаскивание (одним жестом)
+    let holdTimer = null;
+    let holdStartX = 0, holdStartY = 0;
+    let pointerId = null;
+
+    toy.addEventListener('pointerdown', (ev) => {
+      if (ev.button !== undefined && ev.button !== 0) return;
+
+      ev.stopPropagation();
+
+      holdStartX = ev.clientX;
+      holdStartY = ev.clientY;
+      pointerId = ev.pointerId;
+
+      // Захватываем pointer, чтобы получать move/up даже вне игрушки
+      try { toy.setPointerCapture?.(ev.pointerId); } catch {}
+
+      clearTimeout(holdTimer);
+      holdTimer = setTimeout(() => {
+        holdTimer = null;
+        toy.__wasHold = true;
+
+        // Запускаем перетаскивание, передавая текущие координаты пальца
+        startTreePlacement(item, item.treeX ?? 50, item.treeY ?? 50, {
+          pointerId,
+          clientX: holdStartX,
+          clientY: holdStartY
+        });
+
+        setTimeout(() => { toy.__wasHold = false; }, 600);
+      }, 350);
+    });
+
+    toy.addEventListener('pointermove', (ev) => {
+      ev.stopPropagation();
+      if (!holdTimer) return;
+      const dx = ev.clientX - holdStartX;
+      const dy = ev.clientY - holdStartY;
+      if (Math.hypot(dx, dy) > 10) {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+        try { toy.releasePointerCapture?.(ev.pointerId); } catch {}
+      }
+    });
+
+    const cancelHold = (ev) => {
+      ev?.stopPropagation?.();
+      clearTimeout(holdTimer);
+      holdTimer = null;
+      try { toy.releasePointerCapture?.(ev?.pointerId); } catch {}
+    };
+    toy.addEventListener('pointerup', cancelHold);
+    toy.addEventListener('pointercancel', cancelHold);
+    toy.addEventListener('pointerleave', cancelHold);
+
     toy.addEventListener('click', (ev) => {
       ev.stopPropagation();
+      if (toy.__wasHold) return;
       openCollectionView(item);
     });
 
