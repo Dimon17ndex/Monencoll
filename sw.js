@@ -1,11 +1,11 @@
-const CACHE_NAME = 'monencoll-v5';
+const CACHE_NAME = 'monencoll-v6';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
   './images/monster-energy.png',
-  './images/icon-192.png',
-  './images/icon-512.png',
+  './images/icon-192-v2.png',
+  './images/icon-512-v2.png',
   './sounds/lightning.mp3'
 ];
 
